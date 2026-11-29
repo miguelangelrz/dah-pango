@@ -57,7 +57,9 @@ Built: Mis programas for students (`apps/api/src/student/program-routes.ts`, web
 
 Built: Mis solicitudes for students (web `/app/solicitudes`, API `GET /student/enrollment-requests`): the semestre's requests to add or change a clase, pending first, with the director's answer (`reply`, `approved_start`, `reviewed_at`), and withdrawing a pending one (`POST /student/enrollment-requests/:id/withdraw`).
 
-Not built yet: director review of requests (applying approved changes), makeup requests, a reposiciones view, cancel/reschedule screens, creating or editing clases themselves (title, teacher, líneas), special clases with outside sign-ups.
+Built: request review for directors and super admins (`apps/api/src/review`, web `/app/revision`, permission `review_requests`): this semestre's pending requests (`GET /director/enrollment-requests?list=pending|reviewed`) with the student, the clase that leaves and the one that comes in, clashes, and the start days allowed (`earliestApprovedStart`, `approvedStartProblem`). Approving (`POST .../:id/approve` with `startsOn` and an optional `reply`) writes one `enrollment_change` with `request_id`, closes the replaced clase the day before (a línea keeps its other clases, as in `planLeave`) and opens a single-clase inscripción until the end of the semestre. Denying (`POST .../:id/deny`) changes no clases. Every director sees every programa's requests, with a programa filter.
+
+Not built yet: makeup requests, a reposiciones view, cancel/reschedule screens, creating or editing clases themselves (title, teacher, líneas), special clases with outside sign-ups.
 
 ## Commands
 

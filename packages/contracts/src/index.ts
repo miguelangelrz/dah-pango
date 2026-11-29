@@ -319,6 +319,59 @@ export interface CourseLeaveResult {
   withdrawnRequests: number;
 }
 
+// Directors: reviewing students' requests to add or change a clase
+
+/** The student behind a request, with what a director needs to reach them. */
+export interface RequestStudent {
+  id: string;
+  fullName: string;
+  documentType: string | null;
+  documentNumber: string | null;
+  phone: string;
+}
+
+export const REVIEW_LISTS = ['pending', 'reviewed'] as const;
+export type ReviewList = (typeof REVIEW_LISTS)[number];
+
+/**
+ * GET /director/enrollment-requests?list=pending|reviewed: this semestre's requests, pending
+ * ones oldest first, reviewed ones (approved or denied) newest first.
+ */
+export interface DirectorEnrollmentRequest {
+  id: string;
+  action: EnrollmentAction;
+  status: RequestStatus;
+  student: RequestStudent;
+  /** The programa the request belongs to; null for general clases. */
+  program: ProgramRef | null;
+  /** The clase to add or change to. */
+  course: StudentCourse | null;
+  /** The clase to change. */
+  replacesCourse: StudentCourse | null;
+  note: string | null;
+  createdAt: string;
+  /** Pending only: the days the change can start on, and the student's clases it would overlap. */
+  review: {
+    earliestStart: string;
+    latestStart: string;
+    clashesWith: string[];
+  } | null;
+  approvedStart: string | null;
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  reply: string | null;
+}
+
+const directorReply = z.string().trim().max(500, 'La respuesta es muy larga').optional();
+
+/** POST /director/enrollment-requests/:id/approve: the change starts on `startsOn`. */
+export const approveRequestInput = z.object({ startsOn: isoDate, reply: directorReply });
+export type ApproveRequestInput = z.infer<typeof approveRequestInput>;
+
+/** POST /director/enrollment-requests/:id/deny */
+export const denyRequestInput = z.object({ reply: directorReply });
+export type DenyRequestInput = z.infer<typeof denyRequestInput>;
+
 export const makeupRequest = z.object({
   sessionId: z.uuid(),
   note: z.string().max(500).optional(),
