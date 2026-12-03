@@ -39,6 +39,9 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
           ) : (
             <span>Sin reposiciones a favor.</span>
           )}
+          <Link href="/app/reposiciones" className="link link-hover text-primary">
+            Ver detalle
+          </Link>
         </p>
         <Link href="/app/reposiciones/pedir" className="btn btn-outline btn-primary btn-sm rounded-full">
           Pedir reposición

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeupApprovalProblem, makeupProgramIds, makeupRequestProblem } from './makeups';
+import { makeupApprovalProblem, makeupProgramIds, makeupRequestProblem, runningBalances } from './makeups';
 import { sessionsOverlap } from './schedule';
 
 const at = (time: string) => new Date(`2026-11-10T${time}:00-05:00`);
@@ -60,5 +60,17 @@ describe('sessionsOverlap', () => {
     expect(sessionsOverlap(session, other('18:30', '19:30'))).toBe(true);
     expect(sessionsOverlap(session, other('19:00', '20:00'))).toBe(false);
     expect(sessionsOverlap(session, other('17:00', '18:00'))).toBe(false);
+  });
+});
+
+describe('runningBalances', () => {
+  it('keeps one running total per programa, and lets it go negative', () => {
+    const entries = [
+      { programId: 'house', delta: -1 as const },
+      { programId: 'rouge', delta: 1 as const },
+      { programId: 'house', delta: 1 as const },
+      { programId: 'house', delta: 1 as const },
+    ];
+    expect(runningBalances(entries)).toEqual([-1, 1, 0, 1]);
   });
 });

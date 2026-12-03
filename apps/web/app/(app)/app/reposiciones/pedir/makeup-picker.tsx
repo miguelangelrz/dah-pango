@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { FormError } from '@/components/form';
 import { ProgramStripe } from '@/components/page-shell';
 import { postJson } from '@/lib/api';
+import { Balances } from '../balances';
 import { formatDayLong, formatTime } from '@/lib/format';
 
 /** Options grouped by Bogotá day, in order. */
@@ -69,7 +70,7 @@ export function MakeupPicker({
 
   return (
     <div className="space-y-6">
-      <Balances balances={balances} />
+      <Balances balances={balances} compact />
 
       {sent && (
         <div role="status" className="alert alert-success alert-soft items-start text-sm">
@@ -164,24 +165,6 @@ export function MakeupPicker({
         Puedes reponer en clases de tus programas o en clases generales, hasta que la clase empiece. La reposición se
         descuenta cuando el profe te marca en la lista.
       </p>
-    </div>
-  );
-}
-
-function Balances({ balances }: { balances: MakeupBalance[] }) {
-  if (balances.length === 0) return null;
-  return (
-    <div className="flex flex-wrap gap-2">
-      {balances.map((b) => (
-        <div key={b.program.id} className="flex items-center gap-2 rounded-box border border-base-300 bg-base-200 px-3 py-2">
-          <span aria-hidden className="size-2.5 rounded-full" style={{ background: b.program.accentColor ?? 'var(--color-chalk)' }} />
-          <span className="text-sm">{b.program.name}</span>
-          <span className={`font-display text-2xl leading-none ${b.balance < 0 ? 'text-error' : b.balance > 0 ? 'text-primary' : ''}`}>
-            {b.balance}
-          </span>
-        </div>
-      ))}
-      <p className="w-full text-xs text-mute">Reposiciones a favor por programa.</p>
     </div>
   );
 }

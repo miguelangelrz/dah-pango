@@ -436,6 +436,22 @@ export interface DirectorMakeupRequest {
   reply: string | null;
 }
 
+/**
+ * GET /student/makeup-movements: every movement of the student's makeup balance, newest
+ * first, with the balance it left in its programa.
+ */
+export interface MakeupMovement {
+  id: string;
+  program: ProgramRef;
+  delta: 1 | -1;
+  reason: 'notice' | 'cancellation' | 'makeup' | 'reversal';
+  /** The balance in that programa right after this movement. */
+  balanceAfter: number;
+  createdAt: string;
+  /** The sesión that earned or used the credit. */
+  session: { id: string; courseTitle: string; startsAt: string };
+}
+
 /** POST /director/makeup-requests/:id/approve and /deny */
 export const answerMakeupInput = z.object({ reply: directorReply });
 export type AnswerMakeupInput = z.infer<typeof answerMakeupInput>;

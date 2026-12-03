@@ -15,6 +15,7 @@ import {
   checkMakeupRequest,
   directorMakeupRequests,
   makeupContext,
+  makeupMovements,
   makeupOptions,
   pendingMakeupRequest,
   studentMakeupRequests,
@@ -39,6 +40,13 @@ export function registerMakeupRoutes(app: FastifyInstance, db: Db, clock: () => 
     if (!me) return;
     const ctx = await makeupContext(db, me.id, clock());
     return ctx ? makeupOptions(db, ctx) : [];
+  });
+
+  // Every movement of the student's makeup balance (credits never expire), newest first.
+  app.get('/student/makeup-movements', async (req, reply) => {
+    const me = await requireStudent(db, req, reply);
+    if (!me) return;
+    return makeupMovements(db, me.id);
   });
 
   // The student's makeup requests this semestre, newest first.

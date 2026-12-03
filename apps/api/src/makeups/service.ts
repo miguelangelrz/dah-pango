@@ -1,5 +1,6 @@
 import type {
   DirectorMakeupRequest,
+  MakeupMovement,
   MakeupOption,
   MakeupSession,
   ProgramRef,
@@ -17,11 +18,12 @@ import {
   makeupApprovalProblem,
   makeupProgramIds,
   makeupRequestProblem,
+  runningBalances,
   sessionsOverlap,
   type LedgerEntry,
   type RequestStatus,
 } from '@dah-pango/domain';
-import { and, desc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm';
 import { Problem } from '../admin/calendar';
 import { balancesOf, loadSessions, rostersOf, type LoadedSession } from '../attendance/service';
 import { currentTerm, enrolledProgramIds, programsById, studentSessions } from '../student/service';
@@ -275,4 +277,34 @@ export async function pendingMakeupRequest(db: Db, requestId: string): Promise<R
 export async function termOfSession(db: Db, sessionId: string): Promise<string> {
   const [row] = await db.select({ termId: schema.session.termId }).from(schema.session).where(eq(schema.session.id, sessionId));
   return row!.termId;
+}
+
+/** Every movement of a student's makeup balance, newest first, with the balance it left. */
+export async function makeupMovements(db: Db, studentId: string): Promise<MakeupMovement[]> {
+  const [rows, programs] = await Promise.all([
+    db
+      .select({
+        entry: schema.makeupLedger,
+        courseTitle: schema.course.title,
+        startsAt: schema.session.startsAt,
+      })
+      .from(schema.makeupLedger)
+      .innerJoin(schema.session, eq(schema.session.id, schema.makeupLedger.sessionId))
+      .innerJoin(schema.course, eq(schema.course.id, schema.session.courseId))
+      .where(eq(schema.makeupLedger.personId, studentId))
+      .orderBy(asc(schema.makeupLedger.createdAt), asc(schema.session.startsAt)),
+    programsById(db),
+  ]);
+  const after = runningBalances(rows.map((r) => ({ programId: r.entry.programId, delta: r.entry.delta as 1 | -1 })));
+  return rows
+    .map((r, i) => ({
+      id: r.entry.id,
+      program: programs.get(r.entry.programId)!,
+      delta: r.entry.delta as 1 | -1,
+      reason: r.entry.reason as MakeupMovement['reason'],
+      balanceAfter: after[i]!,
+      createdAt: r.entry.createdAt.toISOString(),
+      session: { id: r.entry.sessionId, courseTitle: r.courseTitle, startsAt: r.startsAt.toISOString() },
+    }))
+    .reverse();
 }
