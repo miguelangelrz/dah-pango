@@ -192,7 +192,11 @@ function Answer({ item }: { item: Item }) {
         <p className="font-semibold">Empieza el {formatDayLong(item.request.approvedStart)}</p>
       )}
       {approved && item.kind === 'makeup' && (
-        <p className="font-semibold">Ya estás en la lista. Te esperamos el {formatMoment(item.request.session.startsAt)}</p>
+        <p className="font-semibold">
+          {new Date(item.request.session.endsAt) > new Date()
+            ? `Ya estás en la lista. Te esperamos el ${formatMoment(item.request.session.startsAt)}`
+            : 'Estuviste en la lista de esa clase.'}
+        </p>
       )}
       {r.reply && <p>Director: “{r.reply}”</p>}
       {r.reviewedAt && (

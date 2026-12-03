@@ -61,6 +61,8 @@ Built: request review for directors and super admins (`apps/api/src/review`, web
 
 Built: makeup requests (`apps/api/src/makeups`, web `/app/reposiciones/pedir`, Mis solicitudes and Revisión): a student picks a sesión of the next two weeks in one of their programas (enrolled, or with credits: `makeupProgramIds`) or a general clase, until it starts (`makeupRequestProblem`; clashes with their own sesiones, except ones they marked "No voy"). `makeup_request.program_id` is the programa the credit comes from (`ledgerProgram` for general clases). A director approves until the sesión ends (`makeupApprovalProblem`) or denies; approved requests put the student on the sesión's list unmarked with origin `makeup` (`rostersOf`), and the credit is used only when the teacher marks Reposición. A teacher can't remove an approved makeup; they mark Falta. One live (pending or approved) request per student and sesión.
 
+Demo seed logins (password `dahpango123`): director CC 1000000002 (Jose Luis Cuesta), teacher CC 1000000001, teacher and student CC 1000000003, students CC 1000000100 to 1000000129 and TI 1100000130 to 1100000135. It also makes requests to add or change a clase and makeup requests, pending and answered (`packages/db/src/seed-requests.ts`); CC 1000000100 has some of each.
+
 Not built yet: a reposiciones view, cancel/reschedule screens, creating or editing clases themselves (title, teacher, líneas), special clases with outside sign-ups.
 
 ## Commands
@@ -71,7 +73,7 @@ Node 22, pnpm 10, Docker (or a local Postgres 16). Copy `.env.example` to `.env`
 pnpm install
 pnpm db:up          # Postgres in Docker
 pnpm db:migrate
-pnpm db:seed        # 2026-2: 2 programas, 8 líneas, 15 clases and their sesiones, plus demo people (--no-demo to skip; never in production)
+pnpm db:seed        # 2026-2: 2 programas, 8 líneas, 15 clases and their sesiones, plus demo people and requests (--no-demo to skip; never in production)
 pnpm dev            # web :3000, API :4000
 pnpm typecheck && pnpm test   # run before pushing; CI also builds web
 ```

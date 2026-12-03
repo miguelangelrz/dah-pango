@@ -7,20 +7,28 @@ import {
   isLocked,
   ledgerEffect,
   type AttendanceState,
-  type DatedEnrollment,
   type ScheduledCourse,
 } from '@dah-pango/domain';
+import { randomUUID } from 'node:crypto';
 import { eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from './index';
 import { hashPassword } from './password';
 import * as schema from './schema';
+import { seedRequests, type DemoEnrollment } from './seed-requests';
 
-// Simulated people so attendance can be tried: a teacher with an account, students
-// enrolled in líneas and clases, and the semestre's history up to today (attendance,
-// notices, makeups, walk-ins). Everything is random but repeatable. Never run in production.
+// Simulated people so every screen can be tried: the director, a teacher, a teacher who is
+// also a student, students enrolled in líneas and clases, the semestre's history up to today
+// (attendance, notices, makeups, walk-ins) and students' requests, pending and answered.
+// Everything is random but repeatable. Never run in production.
 
 export const DEMO_PASSWORD = 'dahpango123';
 export const DEMO_TEACHER = { fullName: 'Laura Méndez', documentType: 'CC', documentNumber: '1000000001' } as const;
+/** The seed's director (Jose Luis Cuesta) gets this document and the demo password. */
+export const DEMO_DIRECTOR = { documentType: 'CC', documentNumber: '1000000002' } as const;
+/** A teacher who also takes clases as a student. */
+export const DEMO_TEACHER_STUDENT = { fullName: 'Kevin Torres Rojas', documentType: 'CC', documentNumber: '1000000003' } as const;
+/** Clases the teacher-student leads; they study in other clases. */
+const DEMO_TEACHER_STUDENT_COURSES = ['skill-and-out-lunes', 'skill-and-out-viernes'];
 /** Clases the demo teacher leads, so the teacher view has something on several days. */
 const DEMO_TEACHER_COURSES = [
   'semilleros-avanzado-hip-hop',
@@ -41,6 +49,13 @@ const LAST_NAMES = [
   'Pérez', 'Díaz', 'Muñoz', 'Rojas', 'Moreno', 'Jiménez', 'Vargas', 'Castro', 'Ortiz', 'Torres', 'Suárez',
 ];
 const STUDENT_COUNT = 36;
+const MAKEUP_NOTES = [
+  'Falté el lunes por trabajo',
+  'Estuve enferma la semana pasada',
+  'Tuve parcial el martes',
+  'Me tocó viajar el fin de semana',
+  '¿Puedo reponer aquí? Me queda más cerca de la casa',
+];
 const MINORS = 6; // the last ones have a tarjeta de identidad
 
 /** mulberry32: a tiny seeded generator, so every run gives the same academy. */
@@ -102,6 +117,34 @@ export async function seedDemo(tx: Db, term: Term, directorId: string, now: Date
   await tx.update(schema.session).set({ teacherId: teacher!.id }).where(inArray(schema.session.courseId, teacherCourses));
   for (const s of sessions) if (teacherCourses.includes(s.courseId)) s.teacherId = teacher!.id;
 
+  // The director can log in with a demo document too.
+  await tx
+    .update(schema.person)
+    .set({ ...DEMO_DIRECTOR, phone: '3001000002' })
+    .where(eq(schema.person.id, directorId));
+  await tx.insert(schema.account).values({ personId: directorId, passwordHash });
+
+  // A teacher who is also a student: leads Skill and Out, takes other clases.
+  const [teacherStudent] = await tx
+    .insert(schema.person)
+    .values({ ...DEMO_TEACHER_STUDENT, phone: '3001000003' })
+    .returning();
+  await tx.insert(schema.account).values({ personId: teacherStudent!.id, passwordHash });
+  await tx.insert(schema.roleGrant).values([
+    { personId: teacherStudent!.id, role: 'teacher' },
+    { personId: teacherStudent!.id, role: 'student' },
+  ]);
+  const teacherStudentCourses = courses.filter((c) => DEMO_TEACHER_STUDENT_COURSES.includes(c.slug)).map((c) => c.id);
+  await tx
+    .update(schema.course)
+    .set({ defaultTeacherId: teacherStudent!.id })
+    .where(inArray(schema.course.id, teacherStudentCourses));
+  await tx
+    .update(schema.session)
+    .set({ teacherId: teacherStudent!.id })
+    .where(inArray(schema.session.courseId, teacherStudentCourses));
+  for (const s of sessions) if (teacherStudentCourses.includes(s.courseId)) s.teacherId = teacherStudent!.id;
+
   // Students: accounts with the demo password; they accept the terms on first login.
   const students: { id: string; fullName: string }[] = [];
   for (let i = 0; i < STUDENT_COUNT; i++) {
@@ -120,16 +163,21 @@ export async function seedDemo(tx: Db, term: Term, directorId: string, now: Date
     await tx.insert(schema.roleGrant).values({ personId: p!.id, role: 'student' });
     students.push({ id: p!.id, fullName });
   }
+  students.push({ id: teacherStudent!.id, fullName: teacherStudent!.fullName });
 
   // Inscripciones: one or two líneas or single clases each, never overlapping in time.
   const options = [
     ...tracks.map((t) => ({ trackId: t.id, courseId: null, courses: coursesOfTrack(t.id) })),
     ...courses.map((c) => ({ trackId: null, courseId: c.id, courses: [c.id] })),
   ];
-  const enrollments: DatedEnrollment[] = [];
+  const enrollments: DemoEnrollment[] = [];
   for (const [i, student] of students.entries()) {
-    const wanted = rnd.chance(0.4) ? 2 : 1;
-    const chosen: ScheduledCourse[] = [];
+    const teaches = student.id === teacherStudent!.id;
+    const wanted = teaches ? 1 : rnd.chance(0.4) ? 2 : 1;
+    // The teacher-student can't take a clase while teaching one.
+    const chosen: ScheduledCourse[] = teaches
+      ? teacherStudentCourses.map((courseId) => ({ courseId, slots: slotsOf(courseId), validFrom: term.startsOn, validTo: term.endsOn }))
+      : [];
     for (let tries = 0; tries < 12 && enrollments.filter((e) => e.studentId === student.id).length < wanted; tries++) {
       // Most join a whole línea; some take a single clase.
       const option = rnd.chance(0.75) ? rnd.pick(options.filter((o) => o.trackId)) : rnd.pick(options.filter((o) => o.courseId));
@@ -140,9 +188,37 @@ export async function seedDemo(tx: Db, term: Term, directorId: string, now: Date
       if (findOverlaps([...chosen, ...candidate]).length > 0) continue;
       chosen.push(...candidate);
 
+      // A single clase added mid-semestre came from a request the director approved.
+      let requestId: string | null = null;
+      if (lateJoin && option.courseId) {
+        const [request] = await tx
+          .insert(schema.enrollmentRequest)
+          .values({
+            studentId: student.id,
+            termId: term.id,
+            action: 'join',
+            courseId: option.courseId,
+            status: 'approved',
+            approvedStart: validFrom,
+            reviewedBy: directorId,
+            reviewedAt: new Date(`${addDays(validFrom, -1)}T19:00:00Z`),
+            reply: rnd.chance(0.5) ? '¡Bienvenido! Te esperamos.' : null,
+            createdAt: new Date(`${addDays(validFrom, -3)}T15:00:00Z`),
+          })
+          .returning();
+        requestId = request!.id;
+      }
+
       const [change] = await tx
         .insert(schema.enrollmentChange)
-        .values({ studentId: student.id, effectiveOn: validFrom, reason: 'Inscripción (demo)', madeBy: directorId, madeAt: new Date(`${validFrom}T12:00:00Z`) })
+        .values({
+          studentId: student.id,
+          requestId,
+          effectiveOn: validFrom,
+          reason: requestId ? 'Agregar clase (solicitud aprobada)' : 'Inscripción (demo)',
+          madeBy: directorId,
+          madeAt: new Date(`${validFrom}T12:00:00Z`),
+        })
         .returning();
       const [row] = await tx
         .insert(schema.enrollment)
@@ -158,7 +234,7 @@ export async function seedDemo(tx: Db, term: Term, directorId: string, now: Date
           .returning();
         await tx.update(schema.enrollment).set({ validTo, closedByChange: leave!.id }).where(eq(schema.enrollment.id, row!.id));
       }
-      enrollments.push({ studentId: student.id, trackId: option.trackId, courseId: option.courseId, validFrom, validTo });
+      enrollments.push({ id: row!.id, studentId: student.id, trackId: option.trackId, courseId: option.courseId, validFrom, validTo });
     }
   }
 
@@ -168,10 +244,17 @@ export async function seedDemo(tx: Db, term: Term, directorId: string, now: Date
   const events: (typeof schema.attendanceEvent.$inferInsert)[] = [];
   const ledger: (typeof schema.makeupLedger.$inferInsert)[] = [];
   const notices: (typeof schema.absenceNotice.$inferInsert)[] = [];
+  const makeupRequests: (typeof schema.makeupRequest.$inferInsert)[] = [];
   const lockedIds: string[] = [];
 
-  function mark(s: (typeof sessions)[number], personId: string, state: AttendanceState, origin: 'enrolled' | 'makeup' | 'walk_in') {
-    attendance.push({ sessionId: s.id, personId, state, origin, markedBy: s.teacherId, markedAt: s.endsAt });
+  function mark(
+    s: (typeof sessions)[number],
+    personId: string,
+    state: AttendanceState,
+    origin: 'enrolled' | 'makeup' | 'walk_in',
+    makeupRequestId: string | null = null,
+  ) {
+    attendance.push({ sessionId: s.id, personId, state, origin, makeupRequestId, markedBy: s.teacherId, markedAt: s.endsAt });
     events.push({ sessionId: s.id, personId, oldState: null, newState: state, source: 'teacher', madeBy: s.teacherId, madeAt: s.endsAt });
     const programId = programOfCourse.get(s.courseId);
     if (!programId) return;
@@ -203,7 +286,26 @@ export async function seedDemo(tx: Db, term: Term, directorId: string, now: Date
         const sameProgram = enrollments.filter(
           (e) => !enrolled.includes(e.studentId) && (e.trackId ? tracks.find((t) => t.id === e.trackId)?.programId === programId : programOfCourse.get(e.courseId!) === programId),
         );
-        if (sameProgram.length > 0) mark(s, rnd.pick(sameProgram).studentId, 'makeup', 'makeup');
+        if (sameProgram.length > 0) {
+          const studentId = rnd.pick(sameProgram).studentId;
+          // Most came through a request the director approved; others the teacher added at the door.
+          let requestId: string | null = null;
+          if (rnd.chance(0.6)) {
+            requestId = randomUUID();
+            makeupRequests.push({
+              id: requestId,
+              studentId,
+              sessionId: s.id,
+              programId,
+              note: rnd.chance(0.4) ? rnd.pick(MAKEUP_NOTES) : null,
+              status: 'approved',
+              reviewedBy: directorId,
+              reviewedAt: new Date(s.startsAt.getTime() - rnd.int(12, 40) * 3600_000),
+              createdAt: new Date(s.startsAt.getTime() - rnd.int(48, 96) * 3600_000),
+            });
+          }
+          mark(s, studentId, 'makeup', 'makeup', requestId);
+        }
       }
       // And a walk-in, some with a document so their history can join an account later.
       if (rnd.chance(0.12)) {
@@ -233,6 +335,7 @@ export async function seedDemo(tx: Db, term: Term, directorId: string, now: Date
     // Sesiones of today and the last 24 hours stay unmarked, ready to try.
   }
 
+  await insertInChunks(makeupRequests, (c) => tx.insert(schema.makeupRequest).values(c));
   await insertInChunks(attendance, (c) => tx.insert(schema.attendance).values(c));
   await insertInChunks(events, (c) => tx.insert(schema.attendanceEvent).values(c));
   await insertInChunks(ledger, (c) => tx.insert(schema.makeupLedger).values(c));
@@ -244,7 +347,24 @@ export async function seedDemo(tx: Db, term: Term, directorId: string, now: Date
       .where(inArray(schema.session.id, lockedIds));
   }
 
+  const requests = await seedRequests(tx, {
+    rnd,
+    term,
+    directorId,
+    now,
+    students,
+    enrollments,
+    courses,
+    slotsOf,
+    coursesOfTrack,
+    trackProgram: new Map(tracks.map((t) => [t.id, t.programId])),
+    sessions,
+    ledger,
+    teacherId: teacher!.id,
+  });
+
   return {
+    requests,
     students: students.length,
     enrollments: enrollments.length,
     attendance: attendance.length,

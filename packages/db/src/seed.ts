@@ -1,6 +1,6 @@
 import { blockForDate, generateBlocks, planSessions } from '@dah-pango/domain';
 import { createDb, schema } from './index';
-import { DEMO_PASSWORD, DEMO_TEACHER, seedDemo } from './seed-demo';
+import { DEMO_DIRECTOR, DEMO_PASSWORD, DEMO_TEACHER, DEMO_TEACHER_STUDENT, seedDemo } from './seed-demo';
 import { PROGRAMS, SEED_DIRECTOR, TERM_2026_2 } from './seed-data';
 
 // Loads the 2026-2 catalog and generates its sessions. Run on an empty database.
@@ -120,10 +120,10 @@ async function main() {
     console.log('Seed done: 2026-2 term, 2 programs, 8 líneas, 15 clases.');
     if (demo) {
       console.log(
-        `Demo: ${demo.students} students, ${demo.enrollments} inscripciones, ${demo.attendance} attendance rows (${demo.walkIns} walk-ins).`,
+        `Demo: ${demo.students} students, ${demo.enrollments} inscripciones, ${demo.attendance} attendance rows (${demo.walkIns} walk-ins), ${demo.requests.enrollmentRequests} class requests and ${demo.requests.makeupRequests} makeup requests (plus answered ones in the history).`,
       );
       console.log(
-        `Demo logins (password ${DEMO_PASSWORD}): teacher ${DEMO_TEACHER.documentType} ${DEMO_TEACHER.documentNumber}; students CC 1000000100 to 1000000129, TI 1100000130 to 1100000135.`,
+        `Demo logins (password ${DEMO_PASSWORD}): director ${DEMO_DIRECTOR.documentType} ${DEMO_DIRECTOR.documentNumber}; teacher ${DEMO_TEACHER.documentType} ${DEMO_TEACHER.documentNumber}; teacher and student ${DEMO_TEACHER_STUDENT.documentType} ${DEMO_TEACHER_STUDENT.documentNumber}; students CC 1000000100 to 1000000129, TI 1100000130 to 1100000135.`,
       );
     }
   } finally {
