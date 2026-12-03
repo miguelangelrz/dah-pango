@@ -73,12 +73,15 @@ export function SignupForm() {
         minLength={PASSWORD_MIN_LENGTH}
         required
       />
-      {documentType === 'TI' && (
-        <p className="text-sm text-mute">
-          Como eres menor de edad, en el siguiente paso tu mamá, papá o acudiente debe aceptar los
-          términos contigo.
-        </p>
-      )}
+      <p className="text-sm text-mute">
+        {documentType === 'TI'
+          ? 'Como eres menor de edad, en el siguiente paso tu mamá, papá o acudiente acepta contigo los '
+          : 'En el siguiente paso aceptas los '}
+        <Link href="/legales" target="_blank" className="link text-chalk">
+          términos y la política de tratamiento de datos
+        </Link>
+        .
+      </p>
       <FormError message={error} />
       <SubmitButton busy={busy}>Crear cuenta</SubmitButton>
       <p className="text-center text-sm text-mute">

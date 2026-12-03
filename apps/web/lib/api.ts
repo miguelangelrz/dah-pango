@@ -5,7 +5,9 @@ export async function sendJson<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', pat
     headers: body === undefined ? {} : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const data = (await res.json().catch(() => null)) as { error?: string } | null;
+  const data = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
+  // A new version of the terms came out while they used the app: they accept it first.
+  if (res.status === 403 && data?.code === 'consent_required') window.location.assign('/terminos');
   if (!res.ok) throw new Error(data?.error ?? 'Algo salió mal. Intenta de nuevo.');
   return data as T;
 }

@@ -65,6 +65,8 @@ Demo seed logins (password `dahpango123`): director CC 1000000002 (Jose Luis Cue
 
 Built: Reposiciones for students (web `/app/reposiciones`, API `GET /student/makeup-movements`): the balance per programa, approved upcoming makeups, and every ledger movement newest first with the balance it left (`runningBalances`, `LEDGER_REASON_LABELS`), one programa at a time.
 
+Built: terms and data policy versions (`apps/api/src/legal`, web `/legales` public and `/app/configuracion/legales`): anyone reads the current versions (`GET /legal-documents/current`), a logged-in person sees when they or their guardian accepted (`GET /auth/consents`), directors and super admins publish a new version (`POST /admin/legal-documents`, `legalVersionProblem`) and see how many accounts accepted each one. Publishing takes effect at once: everyone, the director included, is sent to `/terminos`, which says it's an update (`acceptedVersion`, `previouslyAcceptedVersion`) and pre-fills a minor's last guardian (`GET /auth/guardian`).
+
 Not built yet: cancel/reschedule screens, creating or editing clases themselves (title, teacher, líneas), special clases with outside sign-ups.
 
 ## Commands

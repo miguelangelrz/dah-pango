@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 const TABS = [
   { href: '/app/configuracion/semestres', label: 'Semestres y bloques' },
   { href: '/app/configuracion/clases', label: 'Horarios de clases' },
+  { href: '/app/configuracion/legales', label: 'Términos' },
 ];
 
 export function ConfigTabs() {

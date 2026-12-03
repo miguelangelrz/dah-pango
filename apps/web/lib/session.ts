@@ -16,6 +16,13 @@ export async function apiGet<T>(path: string): Promise<T | null> {
   return (await res.json()) as T;
 }
 
+/** GET on a public API route from the server; no session needed. */
+export async function apiGetPublic<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`GET ${path} failed with ${res.status}`);
+  return (await res.json()) as T;
+}
+
 /** The logged-in person, read on the server by forwarding the session cookie to the API. */
 export function getMe(): Promise<Me | null> {
   return apiGet<Me>('/auth/me');

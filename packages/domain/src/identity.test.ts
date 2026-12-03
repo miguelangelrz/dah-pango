@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   canBeGuardian,
   currentLegalDocuments,
+  legalVersionProblem,
   needsGuardian,
   normalizeDocumentNumber,
   pendingLegalDocuments,
+  previouslyAcceptedVersion,
   type LegalDocumentVersion,
 } from './index';
 
@@ -48,5 +50,29 @@ describe('legal documents', () => {
 
   it('asks again when a new version is published', () => {
     expect(pendingLegalDocuments([terms1, terms2, policy1], ['t1', 'p1'], now)).toEqual([terms2]);
+  });
+
+  it('remembers the version someone accepted before a new one came out', () => {
+    const docs = [terms1, terms2, policy1];
+    expect(previouslyAcceptedVersion(terms2, docs, ['t1', 'p1'])).toBe(terms1);
+    expect(previouslyAcceptedVersion(terms2, docs, ['p1'])).toBeNull();
+    expect(previouslyAcceptedVersion(policy1, docs, ['t1'])).toBeNull();
+  });
+});
+
+describe('publishing a legal document version', () => {
+  const body = 'Texto completo de los términos de la academia.';
+
+  it('accepts a new version name with its text', () => {
+    expect(legalVersionProblem({ version: '2', body }, ['1'])).toBeNull();
+  });
+
+  it('needs a name not used before, ignoring case and spaces', () => {
+    expect(legalVersionProblem({ version: '  ', body }, [])).toMatch(/nombre/);
+    expect(legalVersionProblem({ version: ' Borrador-1 ', body }, ['borrador-1'])).toMatch(/Ya hay/);
+  });
+
+  it('needs the full text', () => {
+    expect(legalVersionProblem({ version: '2', body: 'corto' }, ['1'])).toMatch(/texto/);
   });
 });

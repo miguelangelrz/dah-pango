@@ -66,3 +66,44 @@ export function pendingLegalDocuments<T extends LegalDocumentVersion>(
   const accepted = new Set(acceptedIds);
   return currentLegalDocuments(docs, now).filter((doc) => !accepted.has(doc.id));
 }
+
+export const LEGAL_VERSION_MAX_LENGTH = 40;
+export const LEGAL_BODY_MIN_LENGTH = 20;
+
+/**
+ * Why a new version of a legal document can't be published, or null when it can.
+ * Versions are names chosen by the academy ("2", "2027-01"), unique per kind ignoring case.
+ */
+export function legalVersionProblem(
+  input: { version: string; body: string },
+  publishedVersions: Iterable<string>,
+): string | null {
+  const version = input.version.trim();
+  if (!version) return 'Escribe el nombre de la versión';
+  if (version.length > LEGAL_VERSION_MAX_LENGTH) {
+    return `El nombre de la versión puede tener hasta ${LEGAL_VERSION_MAX_LENGTH} caracteres`;
+  }
+  const taken = [...publishedVersions].some((v) => v.trim().toLowerCase() === version.toLowerCase());
+  if (taken) return `Ya hay una versión ${version}. Usa otro nombre.`;
+  if (input.body.trim().length < LEGAL_BODY_MIN_LENGTH) return 'Escribe el texto completo del documento';
+  return null;
+}
+
+/**
+ * The newest earlier version of the same kind someone accepted, so the app can tell them
+ * a document changed instead of asking as if it were the first time. Null if none.
+ */
+export function previouslyAcceptedVersion<T extends LegalDocumentVersion>(
+  doc: T,
+  docs: T[],
+  acceptedIds: Iterable<string>,
+): T | null {
+  const accepted = new Set(acceptedIds);
+  let best: T | null = null;
+  for (const d of docs) {
+    if (d.kind !== doc.kind || d.id === doc.id || !accepted.has(d.id)) continue;
+    if (d.publishedAt.getTime() >= doc.publishedAt.getTime()) continue;
+    if (!best || d.publishedAt.getTime() > best.publishedAt.getTime()) best = d;
+  }
+  return best;
+}
