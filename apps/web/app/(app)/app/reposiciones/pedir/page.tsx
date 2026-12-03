@@ -15,7 +15,7 @@ export default async function AskMakeupPage() {
   return (
     <PageShell
       title="Pedir reposición"
-      back="/app/clases"
+      back="/app/reposiciones"
       intro="Elige una clase de las próximas dos semanas. El director la revisa y, si la aprueba, apareces en la lista."
     >
       <MakeupPicker options={options} balances={balances} today={bogotaDate(new Date())} />

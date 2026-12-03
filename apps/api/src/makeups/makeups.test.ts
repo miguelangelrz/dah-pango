@@ -1,6 +1,7 @@
 import type {
   AttendanceSessionDetail,
   DirectorMakeupRequest,
+  MakeupMovement,
   Me,
   MakeupOption,
   StudentClassDays,
@@ -239,5 +240,22 @@ describe('reviewing makeup requests', () => {
     expect(pending?.approvalProblem).toBe('Esta sesión ya terminó');
     expect((await as(director).post(`/director/makeup-requests/${id}/approve`)).statusCode).toBe(409);
     expect((await as(director).post(`/director/makeup-requests/${id}/deny`)).statusCode).toBe(200);
+  });
+});
+
+describe('makeup movements', () => {
+  it('lists credits earned and used, newest first, with the balance after each', async () => {
+    // "No voy" for Funcional earns a credit; then a reposición in House uses it.
+    await as(student).post(`/student/sessions/${sessions.Funcional}/notice`);
+    const { id } = await ask('House');
+    await as(director).post(`/director/makeup-requests/${id}/approve`);
+    now = bogotaInstant(TOMORROW, '20:05');
+    await as(teacher).put(`/attendance/sessions/${sessions.House}/marks`, { marks: [{ personId: student.me.id, state: 'makeup' }] });
+
+    const movements = await as(student).get<MakeupMovement[]>('/student/makeup-movements');
+    expect(movements.map((m) => [m.reason, m.delta, m.balanceAfter, m.session.courseTitle, m.program.name])).toEqual([
+      ['makeup', -1, 0, 'House', 'At My House'],
+      ['notice', 1, 1, 'Funcional', 'At My House'],
+    ]);
   });
 });

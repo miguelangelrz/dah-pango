@@ -25,6 +25,9 @@ export default async function AppHome() {
           <HomeCard href="/app/clases" title="Mis clases" text="Tus próximas clases, avisos de falta, reposiciones e historial." />
         )}
         {isStudent && (
+          <HomeCard href="/app/reposiciones" title="Reposiciones" text="Tu saldo por programa, tus próximas reposiciones y el historial." />
+        )}
+        {isStudent && (
           <HomeCard href="/app/programas" title="Mis programas" text="Tus clases por programa: agrega, cambia o cancela." />
         )}
         {isStudent && (

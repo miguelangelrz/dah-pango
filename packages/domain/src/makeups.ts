@@ -74,3 +74,27 @@ export function makeupApprovalProblem(session: SessionTiming, now: Date): string
   if (now.getTime() >= session.endsAt.getTime()) return 'Esta sesión ya terminó';
   return null;
 }
+
+// The reposiciones screen: every movement of a student's balance, newest first, with the
+// balance it left in its programa.
+
+/** Why a balance moved, as the student reads it. */
+export const LEDGER_REASON_LABELS: Record<LedgerEntry['reason'], string> = {
+  notice: 'Falta con aviso',
+  cancellation: 'Clase cancelada',
+  makeup: 'Reposición tomada',
+  reversal: 'Corrección',
+};
+
+/**
+ * The balance each movement leaves in its programa, in the same order as `entries` (which
+ * must be oldest first). Movements of different programas don't mix.
+ */
+export function runningBalances(entries: Pick<LedgerEntry, 'programId' | 'delta'>[]): number[] {
+  const totals = new Map<string, number>();
+  return entries.map((e) => {
+    const total = (totals.get(e.programId) ?? 0) + e.delta;
+    totals.set(e.programId, total);
+    return total;
+  });
+}

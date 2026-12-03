@@ -63,7 +63,9 @@ Built: makeup requests (`apps/api/src/makeups`, web `/app/reposiciones/pedir`, M
 
 Demo seed logins (password `dahpango123`): director CC 1000000002 (Jose Luis Cuesta), teacher CC 1000000001, teacher and student CC 1000000003, students CC 1000000100 to 1000000129 and TI 1100000130 to 1100000135. It also makes requests to add or change a clase and makeup requests, pending and answered (`packages/db/src/seed-requests.ts`); CC 1000000100 has some of each.
 
-Not built yet: a reposiciones view, cancel/reschedule screens, creating or editing clases themselves (title, teacher, líneas), special clases with outside sign-ups.
+Built: Reposiciones for students (web `/app/reposiciones`, API `GET /student/makeup-movements`): the balance per programa, approved upcoming makeups, and every ledger movement newest first with the balance it left (`runningBalances`, `LEDGER_REASON_LABELS`), one programa at a time.
+
+Not built yet: cancel/reschedule screens, creating or editing clases themselves (title, teacher, líneas), special clases with outside sign-ups.
 
 ## Commands
 
