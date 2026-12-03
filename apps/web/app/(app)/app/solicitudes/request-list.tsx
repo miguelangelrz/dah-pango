@@ -1,7 +1,12 @@
 'use client';
 
-import type { StudentEnrollmentRequest } from '@dah-pango/contracts';
-import { ENROLLMENT_ACTION_LABELS, REQUEST_STATUS_LABELS, type RequestStatus } from '@dah-pango/domain';
+import type { StudentEnrollmentRequest, StudentMakeupRequest } from '@dah-pango/contracts';
+import {
+  ENROLLMENT_ACTION_LABELS,
+  MAKEUP_REQUEST_LABEL,
+  REQUEST_STATUS_LABELS,
+  type RequestStatus,
+} from '@dah-pango/domain';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { FormError } from '@/components/form';
@@ -16,23 +21,50 @@ const BADGE: Record<RequestStatus, string> = {
   withdrawn: 'badge-outline border-base-300 text-mute',
 };
 
-export function RequestList({ requests: initial }: { requests: StudentEnrollmentRequest[] }) {
-  const [requests, setRequests] = useState(initial);
-  useEffect(() => setRequests(initial), [initial]);
+/** A request to add or change a clase, or to attend a sesión as a reposición. */
+type Item = { kind: 'enrollment'; request: StudentEnrollmentRequest } | { kind: 'makeup'; request: StudentMakeupRequest };
 
-  const replace = (updated: StudentEnrollmentRequest) =>
-    setRequests((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+const newestFirst = (a: Item, b: Item) => b.request.createdAt.localeCompare(a.request.createdAt);
 
-  const pending = requests.filter((r) => r.status === 'pending');
-  const answered = requests.filter((r) => r.status !== 'pending');
+export function RequestList({
+  requests: initialRequests,
+  makeups: initialMakeups,
+}: {
+  requests: StudentEnrollmentRequest[];
+  makeups: StudentMakeupRequest[];
+}) {
+  const [requests, setRequests] = useState(initialRequests);
+  const [makeups, setMakeups] = useState(initialMakeups);
+  useEffect(() => setRequests(initialRequests), [initialRequests]);
+  useEffect(() => setMakeups(initialMakeups), [initialMakeups]);
 
-  if (requests.length === 0) {
+  function replace(updated: Item) {
+    if (updated.kind === 'enrollment') {
+      setRequests((list) => list.map((r) => (r.id === updated.request.id ? updated.request : r)));
+    } else {
+      setMakeups((list) => list.map((r) => (r.id === updated.request.id ? updated.request : r)));
+    }
+  }
+
+  const items: Item[] = [
+    ...requests.map((request) => ({ kind: 'enrollment' as const, request })),
+    ...makeups.map((request) => ({ kind: 'makeup' as const, request })),
+  ].sort(newestFirst);
+  const pending = items.filter((i) => i.request.status === 'pending');
+  const answered = items.filter((i) => i.request.status !== 'pending');
+
+  if (items.length === 0) {
     return (
       <div className="rounded-box border border-dashed border-base-300 p-6 text-center">
         <p className="text-mute">Todavía no has enviado solicitudes este semestre.</p>
-        <Link href="/app/programas" className="btn btn-outline btn-sm mt-4 rounded-full">
-          Ir a Mis programas
-        </Link>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Link href="/app/programas" className="btn btn-outline btn-sm rounded-full">
+            Ir a Mis programas
+          </Link>
+          <Link href="/app/reposiciones/pedir" className="btn btn-outline btn-sm rounded-full">
+            Pedir reposición
+          </Link>
+        </div>
       </div>
     );
   }
@@ -45,14 +77,14 @@ export function RequestList({ requests: initial }: { requests: StudentEnrollment
         intro="Mientras el director las revisa, sigues en tus clases como están."
         empty="No tienes solicitudes esperando respuesta."
       >
-        {pending.map((r) => (
-          <RequestCard key={r.id} request={r} onWithdrawn={replace} />
+        {pending.map((i) => (
+          <RequestCard key={i.request.id} item={i} onWithdrawn={replace} />
         ))}
       </Section>
       {answered.length > 0 && (
         <Section title="Cerradas" count={answered.length}>
-          {answered.map((r) => (
-            <RequestCard key={r.id} request={r} />
+          {answered.map((i) => (
+            <RequestCard key={i.request.id} item={i} />
           ))}
         </Section>
       )}
@@ -61,6 +93,11 @@ export function RequestList({ requests: initial }: { requests: StudentEnrollment
         <Link href="/app/programas" className="link link-primary">
           Ve a Mis programas
         </Link>
+        . ¿Reponer una falta?{' '}
+        <Link href="/app/reposiciones/pedir" className="link link-primary">
+          Pide una reposición
+        </Link>
+        .
       </p>
     </div>
   );
@@ -93,7 +130,17 @@ function Section({
 }
 
 /** What the request asks for, in one line: 'Cambiar Funcional por Hip Hop'. */
-function describe(r: StudentEnrollmentRequest): React.ReactNode {
+function describe(item: Item): React.ReactNode {
+  if (item.kind === 'makeup') {
+    const { session } = item.request;
+    return (
+      <>
+        Reponer en <span className="font-semibold">{session.course.title}</span>
+        <span className="block text-sm text-mute first-letter:uppercase">{formatMoment(session.startsAt)}</span>
+      </>
+    );
+  }
+  const r = item.request;
   const course = <span className="font-semibold">{r.course?.title ?? 'una clase'}</span>;
   if (r.action === 'swap') {
     return (
@@ -106,13 +153,9 @@ function describe(r: StudentEnrollmentRequest): React.ReactNode {
   return <>Agregar {course}</>;
 }
 
-function RequestCard({
-  request: r,
-  onWithdrawn,
-}: {
-  request: StudentEnrollmentRequest;
-  onWithdrawn?: (updated: StudentEnrollmentRequest) => void;
-}) {
+function RequestCard({ item, onWithdrawn }: { item: Item; onWithdrawn?: (updated: Item) => void }) {
+  const r = item.request;
+  const label = item.kind === 'makeup' ? MAKEUP_REQUEST_LABEL : ENROLLMENT_ACTION_LABELS[item.request.action];
   return (
     <li className="rounded-box border border-base-300 bg-base-200">
       <div className="flex items-stretch gap-3 p-4">
@@ -120,29 +163,37 @@ function RequestCard({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-start justify-between gap-3">
             <p className="min-w-0">
-              <span className="sr-only">{ENROLLMENT_ACTION_LABELS[r.action]}: </span>
-              {describe(r)}
+              <span className="sr-only">{label}: </span>
+              {describe(item)}
             </p>
             <span className={`badge shrink-0 ${BADGE[r.status]}`}>{REQUEST_STATUS_LABELS[r.status]}</span>
           </div>
           <p className="text-xs text-mute">
+            {item.kind === 'makeup' && <span className="font-semibold text-info">Reposición · </span>}
             {r.program?.name ?? 'Clases generales'} · Enviada el {formatMoment(r.createdAt)}
           </p>
           {r.note && <p className="text-sm text-mute italic">“{r.note}”</p>}
-          <Answer request={r} />
+          <Answer item={item} />
         </div>
       </div>
-      {r.status === 'pending' && onWithdrawn && <Withdraw request={r} onWithdrawn={onWithdrawn} />}
+      {r.status === 'pending' && onWithdrawn && <Withdraw item={item} onWithdrawn={onWithdrawn} />}
     </li>
   );
 }
 
 /** The director's answer, once there is one. */
-function Answer({ request: r }: { request: StudentEnrollmentRequest }) {
+function Answer({ item }: { item: Item }) {
+  const r = item.request;
   if (r.status === 'pending' || r.status === 'withdrawn') return null;
+  const approved = r.status === 'approved';
   return (
-    <div className={`mt-2 space-y-1 rounded-field px-3 py-2 text-sm ${r.status === 'approved' ? 'bg-success/10' : 'bg-error/10'}`}>
-      {r.status === 'approved' && r.approvedStart && <p className="font-semibold">Empieza el {formatDayLong(r.approvedStart)}</p>}
+    <div className={`mt-2 space-y-1 rounded-field px-3 py-2 text-sm ${approved ? 'bg-success/10' : 'bg-error/10'}`}>
+      {approved && item.kind === 'enrollment' && item.request.approvedStart && (
+        <p className="font-semibold">Empieza el {formatDayLong(item.request.approvedStart)}</p>
+      )}
+      {approved && item.kind === 'makeup' && (
+        <p className="font-semibold">Ya estás en la lista. Te esperamos el {formatMoment(item.request.session.startsAt)}</p>
+      )}
       {r.reply && <p>Director: “{r.reply}”</p>}
       {r.reviewedAt && (
         <p className="text-xs text-mute">
@@ -153,13 +204,7 @@ function Answer({ request: r }: { request: StudentEnrollmentRequest }) {
   );
 }
 
-function Withdraw({
-  request,
-  onWithdrawn,
-}: {
-  request: StudentEnrollmentRequest;
-  onWithdrawn: (updated: StudentEnrollmentRequest) => void;
-}) {
+function Withdraw({ item, onWithdrawn }: { item: Item; onWithdrawn: (updated: Item) => void }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -168,7 +213,13 @@ function Withdraw({
     setBusy(true);
     setError(null);
     try {
-      onWithdrawn(await postJson<StudentEnrollmentRequest>(`/student/enrollment-requests/${request.id}/withdraw`));
+      if (item.kind === 'makeup') {
+        const request = await postJson<StudentMakeupRequest>(`/student/makeup-requests/${item.request.id}/withdraw`);
+        onWithdrawn({ kind: 'makeup', request });
+      } else {
+        const request = await postJson<StudentEnrollmentRequest>(`/student/enrollment-requests/${item.request.id}/withdraw`);
+        onWithdrawn({ kind: 'enrollment', request });
+      }
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

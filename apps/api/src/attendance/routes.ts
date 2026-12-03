@@ -32,6 +32,7 @@ import { z } from 'zod';
 import { Problem } from '../admin/calendar';
 import { parse, requireMember } from '../auth/routes';
 import {
+  approvedMakeupRequest,
   balancesOf,
   documentOf,
   loadSession,
@@ -387,6 +388,9 @@ export function registerAttendanceRoutes(app: FastifyInstance, db: Db, clock: ()
           if (!row) throw new Problem(404, 'Esa persona no está en la lista');
           if (row.origin === 'enrolled') {
             throw new Problem(409, 'Solo se pueden quitar reposiciones y visitantes; a un inscrito se le marca Falta');
+          }
+          if (await approvedMakeupRequest(tx, loaded.session.id, row.personId)) {
+            throw new Problem(409, 'La dirección aprobó esta reposición. Si no vino, márcale Falta.');
           }
           await writeMark(tx, {
             loaded,

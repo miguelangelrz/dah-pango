@@ -23,17 +23,27 @@ export default async function MyClassesPage({ searchParams }: { searchParams: Pr
 
   return (
     <PageShell title="Mis clases">
-      {withBalance.length > 0 && (
-        <p className="-mt-3 mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mute">
-          <span>Reposiciones:</span>
-          {withBalance.map((b) => (
-            <span key={b.program.id} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className="size-2 rounded-full" style={{ background: b.program.accentColor ?? 'var(--color-chalk)' }} />
-              {b.program.name} <span className={`font-semibold ${b.balance < 0 ? 'text-error' : 'text-base-content'}`}>{b.balance}</span>
-            </span>
-          ))}
+      <div className="-mt-3 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mute">
+          {withBalance.length > 0 ? (
+            <>
+              <span>Reposiciones:</span>
+              {withBalance.map((b) => (
+                <span key={b.program.id} className="inline-flex items-center gap-1.5">
+                  <span aria-hidden className="size-2 rounded-full" style={{ background: b.program.accentColor ?? 'var(--color-chalk)' }} />
+                  {b.program.name}{' '}
+                  <span className={`font-semibold ${b.balance < 0 ? 'text-error' : 'text-base-content'}`}>{b.balance}</span>
+                </span>
+              ))}
+            </>
+          ) : (
+            <span>Sin reposiciones a favor.</span>
+          )}
         </p>
-      )}
+        <Link href="/app/reposiciones/pedir" className="btn btn-outline btn-primary btn-sm rounded-full">
+          Pedir reposición
+        </Link>
+      </div>
 
       <section aria-labelledby="next" className="space-y-4">
         <div className="flex items-center justify-between gap-2">

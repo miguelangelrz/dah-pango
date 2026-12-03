@@ -59,7 +59,9 @@ Built: Mis solicitudes for students (web `/app/solicitudes`, API `GET /student/e
 
 Built: request review for directors and super admins (`apps/api/src/review`, web `/app/revision`, permission `review_requests`): this semestre's pending requests (`GET /director/enrollment-requests?list=pending|reviewed`) with the student, the clase that leaves and the one that comes in, clashes, and the start days allowed (`earliestApprovedStart`, `approvedStartProblem`). Approving (`POST .../:id/approve` with `startsOn` and an optional `reply`) writes one `enrollment_change` with `request_id`, closes the replaced clase the day before (a línea keeps its other clases, as in `planLeave`) and opens a single-clase inscripción until the end of the semestre. Denying (`POST .../:id/deny`) changes no clases. Every director sees every programa's requests, with a programa filter.
 
-Not built yet: makeup requests, a reposiciones view, cancel/reschedule screens, creating or editing clases themselves (title, teacher, líneas), special clases with outside sign-ups.
+Built: makeup requests (`apps/api/src/makeups`, web `/app/reposiciones/pedir`, Mis solicitudes and Revisión): a student picks a sesión of the next two weeks in one of their programas (enrolled, or with credits: `makeupProgramIds`) or a general clase, until it starts (`makeupRequestProblem`; clashes with their own sesiones, except ones they marked "No voy"). `makeup_request.program_id` is the programa the credit comes from (`ledgerProgram` for general clases). A director approves until the sesión ends (`makeupApprovalProblem`) or denies; approved requests put the student on the sesión's list unmarked with origin `makeup` (`rostersOf`), and the credit is used only when the teacher marks Reposición. A teacher can't remove an approved makeup; they mark Falta. One live (pending or approved) request per student and sesión.
+
+Not built yet: a reposiciones view, cancel/reschedule screens, creating or editing clases themselves (title, teacher, líneas), special clases with outside sign-ups.
 
 ## Commands
 
