@@ -122,10 +122,13 @@ describe('Mis programas', () => {
   it('offers the clases not taken yet, marking the ones that clash', async () => {
     await enroll(student.me.id, { trackId });
     const options = await get<CourseOption[]>(`/student/course-options?programId=${houseId}`);
-    expect(options.map((o) => [o.title, o.clashesWith])).toEqual([
+    // Sorted by weekday: on a Sunday, Breaking (the next day, Monday) comes first.
+    const expected: [string, string[]][] = [
       ['Hip Hop', ['Funcional']],
       ['Breaking', []],
-    ]);
+    ];
+    if (WEEKDAY === 7) expected.reverse();
+    expect(options.map((o) => [o.title, o.clashesWith])).toEqual(expected);
   });
 
   it('does not count the clase being changed as a clash', async () => {

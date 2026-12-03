@@ -98,3 +98,35 @@ export function planLeave(
       : otherCourseIds.map((courseId) => ({ courseId, validFrom, validTo: enrollment.validTo }));
   return { closeValidTo, keep };
 }
+
+// Director review: approving a request to add or change a clase starts it on a day the
+// director sets (the student never picks one).
+
+export interface ApprovedStartInput {
+  today: IsoDate;
+  /** A clase the request adds or replaces already had today's sesión start. */
+  startedToday: boolean;
+  termStartsOn: IsoDate;
+  termEndsOn: IsoDate;
+}
+
+/**
+ * The first day an approved change can start: today, tomorrow when today's sesión of a
+ * clase it touches already started, and never before the semestre starts.
+ */
+export function earliestApprovedStart(input: ApprovedStartInput): IsoDate {
+  const earliest = earliestLeaveOn(input.today, input.startedToday);
+  return parseIsoDate(input.termStartsOn) > parseIsoDate(earliest) ? input.termStartsOn : earliest;
+}
+
+/** Why an approved change can't start on `start`, or null. */
+export function approvedStartProblem(start: IsoDate, input: ApprovedStartInput): string | null {
+  const day = parseIsoDate(start);
+  if (day < parseIsoDate(input.today)) return 'La fecha de inicio no puede ser antes de hoy';
+  if (day < parseIsoDate(input.termStartsOn)) return 'La fecha de inicio es antes de que empiece el semestre';
+  if (day < parseIsoDate(earliestApprovedStart(input))) {
+    return 'La clase de hoy ya empezó. Elige una fecha desde mañana.';
+  }
+  if (day > parseIsoDate(input.termEndsOn)) return 'La fecha de inicio es después del final del semestre';
+  return null;
+}

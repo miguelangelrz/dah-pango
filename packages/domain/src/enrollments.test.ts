@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { clashesWith, closingValidTo, earliestLeaveOn, leaveOnProblem, planLeave } from './enrollments';
+import {
+  approvedStartProblem,
+  clashesWith,
+  closingValidTo,
+  earliestApprovedStart,
+  earliestLeaveOn,
+  leaveOnProblem,
+  planLeave,
+} from './enrollments';
 import { windowsOverlap } from './schedule';
 
 const term = { validFrom: '2026-07-06', validTo: '2026-12-20' };
@@ -75,5 +83,32 @@ describe('leaving a clase', () => {
 describe('windowsOverlap', () => {
   it('never overlaps an inscripción closed before it started', () => {
     expect(windowsOverlap({ validFrom: '2026-11-16', validTo: '2026-11-15' }, term)).toBe(false);
+  });
+});
+
+describe('approved start', () => {
+  const input = { today: '2026-11-09', startedToday: false, termStartsOn: '2026-07-06', termEndsOn: '2026-12-20' };
+
+  it('can start today', () => {
+    expect(earliestApprovedStart(input)).toBe('2026-11-09');
+    expect(approvedStartProblem('2026-11-09', input)).toBeNull();
+  });
+
+  it('starts tomorrow once today’s sesión started', () => {
+    const started = { ...input, startedToday: true };
+    expect(earliestApprovedStart(started)).toBe('2026-11-10');
+    expect(approvedStartProblem('2026-11-09', started)).toMatch(/ya empezó/);
+    expect(approvedStartProblem('2026-11-10', started)).toBeNull();
+  });
+
+  it('waits for a semestre that has not started', () => {
+    const before = { ...input, today: '2026-06-20' };
+    expect(earliestApprovedStart(before)).toBe('2026-07-06');
+    expect(approvedStartProblem('2026-06-25', before)).toMatch(/antes de que empiece/);
+  });
+
+  it('rejects past days and days after the semestre', () => {
+    expect(approvedStartProblem('2026-11-08', input)).toMatch(/antes de hoy/);
+    expect(approvedStartProblem('2026-12-21', input)).toMatch(/después del final/);
   });
 });

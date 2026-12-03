@@ -30,6 +30,9 @@ export default async function AppHome() {
         {isStudent && (
           <HomeCard href="/app/solicitudes" title="Mis solicitudes" text="Lo que le pediste al director y su respuesta." />
         )}
+        {me.permissions.includes('review_requests') && (
+          <HomeCard href="/app/revision" title="Revisión" text="Solicitudes de los estudiantes para agregar o cambiar clases." />
+        )}
         {me.permissions.includes('take_attendance') && (
           <HomeCard href="/app/asistencia" title="Asistencia" text="Las sesiones de hoy, reposiciones, visitantes y reemplazos." />
         )}
