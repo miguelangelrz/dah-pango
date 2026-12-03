@@ -56,19 +56,23 @@ export async function enrolledProgramIds(db: Db, personId: string, termId: strin
 
 /**
  * The sesiones a student is on the list of between two instants: their clases on the days
- * they were enrolled, plus any sesión where they have a mark (a makeup, for example).
+ * they were enrolled, plus any sesión where they have a mark or an approved reposición.
  */
 export async function studentSessions(db: Db, personId: string, from: Date, to: Date, now: Date): Promise<StudentSession[]> {
   const enrollments = await db.select().from(schema.enrollment).where(eq(schema.enrollment.studentId, personId));
   const trackIds = enrollments.map((e) => e.trackId).filter((t): t is string => Boolean(t));
-  const [links, marked] = await Promise.all([
+  const [links, marked, makeups] = await Promise.all([
     trackIds.length ? db.select().from(schema.trackCourse).where(inArray(schema.trackCourse.trackId, trackIds)) : [],
     db.select({ id: schema.attendance.sessionId }).from(schema.attendance).where(eq(schema.attendance.personId, personId)),
+    db
+      .select({ id: schema.makeupRequest.sessionId })
+      .from(schema.makeupRequest)
+      .where(and(eq(schema.makeupRequest.studentId, personId), eq(schema.makeupRequest.status, 'approved'))),
   ]);
   const courseIds = [
     ...new Set([...enrollments.map((e) => e.courseId).filter((c): c is string => Boolean(c)), ...links.map((l) => l.courseId)]),
   ];
-  const sessionIds = marked.map((m) => m.id);
+  const sessionIds = [...new Set([...marked, ...makeups].map((m) => m.id))];
   if (courseIds.length === 0 && sessionIds.length === 0) return [];
 
   const loaded = await loadSessions(

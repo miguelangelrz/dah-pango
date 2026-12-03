@@ -22,16 +22,16 @@ export default async function AppHome() {
       {roles.length > 0 && <p className="mt-2 text-sm text-mute">{roles.join(' · ')}</p>}
       <div className="mt-8 space-y-3">
         {isStudent && (
-          <HomeCard href="/app/clases" title="Mis clases" text="Tus próximas clases, avisos de falta e historial." />
+          <HomeCard href="/app/clases" title="Mis clases" text="Tus próximas clases, avisos de falta, reposiciones e historial." />
         )}
         {isStudent && (
           <HomeCard href="/app/programas" title="Mis programas" text="Tus clases por programa: agrega, cambia o cancela." />
         )}
         {isStudent && (
-          <HomeCard href="/app/solicitudes" title="Mis solicitudes" text="Lo que le pediste al director y su respuesta." />
+          <HomeCard href="/app/solicitudes" title="Mis solicitudes" text="Cambios de clase y reposiciones que pediste, con la respuesta del director." />
         )}
         {me.permissions.includes('review_requests') && (
-          <HomeCard href="/app/revision" title="Revisión" text="Solicitudes de los estudiantes para agregar o cambiar clases." />
+          <HomeCard href="/app/revision" title="Revisión" text="Solicitudes de los estudiantes: agregar o cambiar clases y reposiciones." />
         )}
         {me.permissions.includes('take_attendance') && (
           <HomeCard href="/app/asistencia" title="Asistencia" text="Las sesiones de hoy, reposiciones, visitantes y reemplazos." />

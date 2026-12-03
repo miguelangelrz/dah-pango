@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "makeup_request_live_unique" ON "makeup_request" USING btree ("student_id","session_id") WHERE "makeup_request"."status" in ('pending','approved');

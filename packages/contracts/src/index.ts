@@ -372,11 +372,73 @@ export type ApproveRequestInput = z.infer<typeof approveRequestInput>;
 export const denyRequestInput = z.object({ reply: directorReply });
 export type DenyRequestInput = z.infer<typeof denyRequestInput>;
 
-export const makeupRequest = z.object({
-  sessionId: z.uuid(),
-  note: z.string().max(500).optional(),
-});
-export type MakeupRequest = z.infer<typeof makeupRequest>;
+// Makeup requests: a student asks to attend a sesión of another clase as a reposición
+
+/** A sesión as a makeup request shows it. */
+export interface MakeupSession {
+  id: string;
+  course: { id: string; title: string; style: string | null };
+  program: ProgramRef | null;
+  startsAt: string; // ISO instant
+  endsAt: string;
+  status: 'scheduled' | 'cancelled' | 'rescheduled';
+  modality: 'on_site' | 'online';
+  room: string | null;
+  teacherName: string;
+}
+
+/**
+ * GET /student/makeup-options: upcoming sesiones of the student's programas (and general
+ * clases) they could attend as a reposición, soonest first.
+ */
+export interface MakeupOption extends MakeupSession {
+  /** Titles of the student's own clases it overlaps; it can't be picked while not empty. */
+  clashesWith: string[];
+  /** The student already asked for it. */
+  requested: boolean;
+}
+
+/** POST /student/makeup-requests */
+export const makeupRequestInput = z.object({ sessionId: z.uuid(), note: requestNote });
+export type MakeupRequestInput = z.infer<typeof makeupRequestInput>;
+
+/** GET /student/makeup-requests: the student's makeup requests this semestre, newest first. */
+export interface StudentMakeupRequest {
+  id: string;
+  status: RequestStatus;
+  /** The programa whose credit it uses (for a general clase, the one of the last Falta con aviso). */
+  program: ProgramRef;
+  session: MakeupSession;
+  note: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  reply: string | null;
+}
+
+/**
+ * GET /director/makeup-requests?list=pending|reviewed: this semestre's makeup requests,
+ * pending ones oldest first, reviewed ones newest first.
+ */
+export interface DirectorMakeupRequest {
+  id: string;
+  status: RequestStatus;
+  student: RequestStudent;
+  program: ProgramRef;
+  session: MakeupSession;
+  /** The student's credits in that programa right now; it can be zero or negative. */
+  balance: number;
+  note: string | null;
+  createdAt: string;
+  /** Pending only: why it can't be approved any more (the sesión ended, was cancelled...). */
+  approvalProblem: string | null;
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  reply: string | null;
+}
+
+/** POST /director/makeup-requests/:id/approve and /deny */
+export const answerMakeupInput = z.object({ reply: directorReply });
+export type AnswerMakeupInput = z.infer<typeof answerMakeupInput>;
 
 // Academy configuration (directors and super admins)
 

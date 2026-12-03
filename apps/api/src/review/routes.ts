@@ -22,7 +22,7 @@ import { applyApproval, pendingRequest, reviewList } from './service';
 
 const isUuid = (id: string) => z.uuid().safeParse(id).success;
 
-async function requireReviewer(db: Db, req: FastifyRequest, reply: FastifyReply) {
+export async function requireReviewer(db: Db, req: FastifyRequest, reply: FastifyReply) {
   const me = await requireMember(db, req, reply);
   if (!me) return null;
   if (!can(me.roles, 'review_requests')) {

@@ -69,3 +69,13 @@ export function occurrences(weekday: number, from: IsoDate, to: IsoDate): IsoDat
   }
   return dates;
 }
+
+export interface TimedWindow {
+  startsAt: Date;
+  endsAt: Date;
+}
+
+/** Two sesiones overlap when one starts before the other ends. Back to back is fine. */
+export function sessionsOverlap(a: TimedWindow, b: TimedWindow): boolean {
+  return a.startsAt.getTime() < b.endsAt.getTime() && b.startsAt.getTime() < a.endsAt.getTime();
+}

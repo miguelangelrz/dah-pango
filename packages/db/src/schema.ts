@@ -12,6 +12,7 @@ import {
   time,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -343,6 +344,10 @@ export const makeupRequest = pgTable(
       'makeup_request_status_check',
       sql`${t.status} in ('pending','approved','denied','withdrawn')`,
     ),
+    // One live request (pending or approved) per student and sesión.
+    uniqueIndex('makeup_request_live_unique')
+      .on(t.studentId, t.sessionId)
+      .where(sql`${t.status} in ('pending','approved')`),
   ],
 );
 

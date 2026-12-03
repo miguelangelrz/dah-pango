@@ -63,18 +63,39 @@ export interface ListedPerson {
   state: AttendanceState | null;
 }
 
+/** The approved makeup request of a student for a sesión, if there is one. */
+export async function approvedMakeupRequest(db: Db, sessionId: string, personId: string) {
+  const [row] = await db
+    .select()
+    .from(schema.makeupRequest)
+    .where(
+      and(
+        eq(schema.makeupRequest.sessionId, sessionId),
+        eq(schema.makeupRequest.studentId, personId),
+        eq(schema.makeupRequest.status, 'approved'),
+      ),
+    );
+  return row ?? null;
+}
+
 /**
- * The list of each sesión: everyone enrolled on its day, plus anyone with an attendance row
- * (makeups, walk-ins, and students who left after being marked).
+ * The list of each sesión: everyone enrolled on its day, anyone with an attendance row
+ * (makeups, walk-ins, and students who left after being marked), and students with an
+ * approved makeup request, who wait unmarked like the enrolled ones.
  */
 export async function rostersOf(db: Db, sessions: SessionRow[]): Promise<Map<string, ListedPerson[]>> {
   const out = new Map<string, ListedPerson[]>();
   if (sessions.length === 0) return out;
   const courseIds = [...new Set(sessions.map((s) => s.courseId))];
   const termIds = [...new Set(sessions.map((s) => s.termId))];
-  const [links, marks] = await Promise.all([
+  const sessionIds = sessions.map((s) => s.id);
+  const [links, marks, makeups] = await Promise.all([
     db.select().from(schema.trackCourse).where(inArray(schema.trackCourse.courseId, courseIds)),
-    db.select().from(schema.attendance).where(inArray(schema.attendance.sessionId, sessions.map((s) => s.id))),
+    db.select().from(schema.attendance).where(inArray(schema.attendance.sessionId, sessionIds)),
+    db
+      .select({ sessionId: schema.makeupRequest.sessionId, studentId: schema.makeupRequest.studentId })
+      .from(schema.makeupRequest)
+      .where(and(inArray(schema.makeupRequest.sessionId, sessionIds), eq(schema.makeupRequest.status, 'approved'))),
   ]);
   const trackIds = [...new Set(links.map((l) => l.trackId))];
   const enrollments = await db
@@ -103,7 +124,10 @@ export async function rostersOf(db: Db, sessions: SessionRow[]): Promise<Map<str
       state: m.state as AttendanceState,
     }));
     for (const id of enrolled) {
-      if (!rows.some((m) => m.personId === id)) list.push({ personId: id, origin: 'enrolled', state: null });
+      if (!list.some((m) => m.personId === id)) list.push({ personId: id, origin: 'enrolled', state: null });
+    }
+    for (const m of makeups.filter((m) => m.sessionId === s.id)) {
+      if (!list.some((r) => r.personId === m.studentId)) list.push({ personId: m.studentId, origin: 'makeup', state: null });
     }
     out.set(s.id, list);
   }
@@ -205,6 +229,8 @@ export interface MarkWrite {
 export async function writeMark(db: Db, w: MarkWrite) {
   const { session } = w.loaded;
   const effects = w.to === null ? (w.from === 'makeup' ? [{ delta: 1 as const, reason: 'reversal' as const }] : []) : ledgerEffect(w.from, w.to);
+  // A makeup a director approved uses the credit of the programa set on the request.
+  const request = w.origin === 'makeup' ? await approvedMakeupRequest(db, session.id, w.personId) : null;
 
   for (const effect of effects) {
     let programId: string | null;
@@ -225,7 +251,7 @@ export async function writeMark(db: Db, w: MarkWrite) {
         .limit(1);
       programId = original?.programId ?? (await programForSession(db, w.loaded, w.personId));
     } else {
-      programId = await programForSession(db, w.loaded, w.personId);
+      programId = request?.programId ?? (await programForSession(db, w.loaded, w.personId));
     }
     if (!programId) {
       throw new Problem(409, 'No sabemos a qué programa cargar esta reposición. La dirección debe revisarlo.');
@@ -244,7 +270,7 @@ export async function writeMark(db: Db, w: MarkWrite) {
       .delete(schema.attendance)
       .where(and(eq(schema.attendance.sessionId, session.id), eq(schema.attendance.personId, w.personId)));
   } else {
-    const values = { state: w.to, origin: w.origin, markedBy: w.madeBy, markedAt: w.now };
+    const values = { state: w.to, origin: w.origin, makeupRequestId: request?.id ?? null, markedBy: w.madeBy, markedAt: w.now };
     await db
       .insert(schema.attendance)
       .values({ sessionId: session.id, personId: w.personId, ...values })
