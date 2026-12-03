@@ -8,6 +8,7 @@ import Fastify from 'fastify';
 import { registerAdminRoutes } from './admin/routes';
 import { registerAttendanceRoutes } from './attendance/routes';
 import { registerAuthRoutes } from './auth/routes';
+import { registerLegalRoutes } from './legal/routes';
 import { registerMakeupRoutes } from './makeups/routes';
 import { registerReviewRoutes } from './review/routes';
 import { registerProgramRoutes } from './student/program-routes';
@@ -80,6 +81,7 @@ export function buildApp({ db, webOrigin, clock }: AppOptions = {}) {
 
   if (db) {
     registerAuthRoutes(app, db);
+    registerLegalRoutes(app, db);
     registerAdminRoutes(app, db, clock);
     registerAttendanceRoutes(app, db, clock);
     registerStudentRoutes(app, db, clock);

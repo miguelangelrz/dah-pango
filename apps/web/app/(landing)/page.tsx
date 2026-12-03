@@ -67,7 +67,10 @@ export default function Landing() {
       </section>
 
       <footer className="mt-16 border-t border-line pt-6 text-sm text-mute">
-        Centro Artístico y Cultural Dah Pango · Calle 50 #15-60, Teusaquillo, Bogotá
+        <p>Centro Artístico y Cultural Dah Pango · Calle 50 #15-60, Teusaquillo, Bogotá</p>
+        <Link href="/legales" className="link mt-2 inline-block">
+          Términos y condiciones · Política de tratamiento de datos
+        </Link>
       </footer>
     </main>
   );

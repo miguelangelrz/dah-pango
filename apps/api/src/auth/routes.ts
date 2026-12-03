@@ -12,6 +12,7 @@ import {
   normalizeDocumentNumber,
   pendingLegalDocuments,
   permissionsOf,
+  previouslyAcceptedVersion,
   type DocumentType,
   type LegalDocumentKind,
 } from '@dah-pango/domain';
@@ -69,11 +70,14 @@ async function pendingFor(db: Db, personId: string): Promise<PendingLegalDocumen
       .where(eq(schema.consent.personId, personId)),
   ]);
   const typed = docs.map((d) => ({ ...d, kind: d.kind as LegalDocumentKind }));
-  return pendingLegalDocuments(
-    typed,
-    consents.map((c) => c.id),
-    new Date(),
-  ).map(({ id, kind, version, body }) => ({ id, kind, version, body }));
+  const acceptedIds = consents.map((c) => c.id);
+  return pendingLegalDocuments(typed, acceptedIds, new Date()).map((doc) => ({
+    id: doc.id,
+    kind: doc.kind,
+    version: doc.version,
+    body: doc.body,
+    acceptedVersion: previouslyAcceptedVersion(doc, typed, acceptedIds)?.version ?? null,
+  }));
 }
 
 export async function loadMe(db: Db, personId: string): Promise<Me | null> {

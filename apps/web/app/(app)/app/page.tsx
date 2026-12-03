@@ -43,6 +43,11 @@ export default async function AppHome() {
           <HomeCard href="/app/configuracion" title="Configuración" text="Semestres, bloques y horarios de las clases." />
         )}
       </div>
+      <footer className="mt-auto pt-10 text-center text-xs text-mute">
+        <Link href="/legales" className="link">
+          Términos y política de datos
+        </Link>
+      </footer>
     </main>
   );
 }

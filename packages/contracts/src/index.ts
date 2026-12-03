@@ -4,6 +4,7 @@ import {
   type AttendanceState,
   DOCUMENT_TYPES,
   type EnrollmentAction,
+  LEGAL_DOCUMENT_KINDS,
   type LegalDocumentKind,
   type Permission,
   type RequestStatus,
@@ -71,7 +72,48 @@ export interface PendingLegalDocument {
   kind: LegalDocumentKind;
   version: string;
   body: string;
+  /** The earlier version they accepted, when this one is an update. */
+  acceptedVersion: string | null;
 }
+
+/** A version anyone can read, as GET /legal-documents/current returns it. */
+export interface PublishedLegalDocument {
+  id: string;
+  kind: LegalDocumentKind;
+  version: string;
+  body: string;
+  publishedAt: string;
+}
+
+/** One acceptance of the logged-in person, as GET /auth/consents returns it. */
+export interface MyConsent {
+  legalDocumentId: string;
+  kind: LegalDocumentKind;
+  version: string;
+  acceptedAt: string;
+  /** Who accepted for a minor. */
+  guardianName: string | null;
+}
+
+/** A version in the directors' list, with how many accounts accepted it. */
+export interface LegalDocumentVersionSummary extends PublishedLegalDocument {
+  publishedByName: string | null;
+  current: boolean;
+  acceptedCount: number;
+}
+
+/** GET /admin/legal-documents: every version, newest first, and the accounts that exist. */
+export interface LegalDocumentHistory {
+  versions: LegalDocumentVersionSummary[];
+  accountCount: number;
+}
+
+export const publishLegalDocument = z.object({
+  kind: z.enum(LEGAL_DOCUMENT_KINDS, 'Elige el documento'),
+  version: z.string().trim().min(1, 'Escribe el nombre de la versión').max(40, 'El nombre de la versión es muy largo'),
+  body: z.string().trim().min(1, 'Escribe el texto del documento').max(100_000, 'El texto es muy largo'),
+});
+export type PublishLegalDocument = z.infer<typeof publishLegalDocument>;
 
 /** The logged-in person, as GET /auth/me returns it. */
 export interface Me {
