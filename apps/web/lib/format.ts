@@ -81,3 +81,12 @@ export function formatSlots(slots: { weekday: number; startsAt: string; endsAt: 
     return `${list} · ${formatClock(startsAt)} – ${formatClock(endsAt)}`;
   });
 }
+
+const tileFormat = new Intl.DateTimeFormat('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Bogota' });
+
+/** The pieces of a big date tile for an instant in Bogotá: { weekday: 'vie', day: '20', month: 'nov' }. */
+export function dateTile(instant: string): { weekday: string; day: string; month: string } {
+  const parts = tileFormat.formatToParts(new Date(instant));
+  const part = (type: Intl.DateTimeFormatPartTypes) => (parts.find((p) => p.type === type)?.value ?? '').replace('.', '');
+  return { weekday: part('weekday'), day: part('day'), month: part('month') };
+}

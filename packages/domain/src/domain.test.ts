@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   balances,
   blockForDate,
+  bogotaClock,
   bogotaDate,
   bogotaInstant,
   findOverlaps,
@@ -41,6 +42,7 @@ describe('Bogotá time', () => {
   it('converts wall clock to an instant at UTC-5', () => {
     expect(bogotaInstant('2026-11-03', '18:30').toISOString()).toBe('2026-11-03T23:30:00.000Z');
     expect(bogotaDate(new Date('2026-11-04T03:00:00Z'))).toBe('2026-11-03');
+    expect(bogotaClock(new Date('2026-11-04T03:00:00Z'))).toBe('22:00');
   });
 });
 

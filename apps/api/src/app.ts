@@ -11,6 +11,7 @@ import { registerAuthRoutes } from './auth/routes';
 import { registerLegalRoutes } from './legal/routes';
 import { registerMakeupRoutes } from './makeups/routes';
 import { registerReviewRoutes } from './review/routes';
+import { registerSpecialClassRoutes } from './special/routes';
 import { registerProgramRoutes } from './student/program-routes';
 import { registerStudentRoutes } from './student/routes';
 
@@ -88,6 +89,7 @@ export function buildApp({ db, webOrigin, clock }: AppOptions = {}) {
     registerProgramRoutes(app, db, clock);
     registerReviewRoutes(app, db, clock);
     registerMakeupRoutes(app, db, clock);
+    registerSpecialClassRoutes(app, db, clock);
   } else {
     app.log.warn('No database configured: /auth, /admin, /attendance and /student answer 503');
     app.all('/student/*', async (_req, reply) =>

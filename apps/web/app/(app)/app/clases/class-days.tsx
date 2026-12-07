@@ -24,6 +24,7 @@ export function StateBadge({ s }: { s: StudentSession }) {
     return <span className={`badge badge-soft shrink-0 ${BADGE[s.state]}`}>{label}</span>;
   }
   if (s.origin === 'makeup') return <span className="badge badge-info badge-soft shrink-0">Reposición</span>;
+  if (s.origin === 'signup') return <span className="badge badge-secondary badge-soft shrink-0">Especial</span>;
   // Upcoming sesiones have no mark yet; past ones wait for the teacher until the lock.
   return s.locked || new Date(s.startsAt) > new Date() ? null : <span className="badge badge-ghost shrink-0">Sin marcar</span>;
 }

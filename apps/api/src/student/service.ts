@@ -1,4 +1,4 @@
-import type { ProgramRef, StudentDay, StudentSession } from '@dah-pango/contracts';
+import type { CourseKind, ProgramRef, StudentDay, StudentSession } from '@dah-pango/contracts';
 import type { Db } from '@dah-pango/db';
 import { schema } from '@dah-pango/db';
 import {
@@ -11,7 +11,7 @@ import {
   type AttendanceState,
   type IsoDate,
 } from '@dah-pango/domain';
-import { and, asc, eq, gte, inArray, lt, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNull, lt, or } from 'drizzle-orm';
 import { loadSessions, rostersOf, type LoadedSession } from '../attendance/service';
 
 // Reads behind Mis clases: a student's sesiones, grouped by day, and their programas.
@@ -56,23 +56,28 @@ export async function enrolledProgramIds(db: Db, personId: string, termId: strin
 
 /**
  * The sesiones a student is on the list of between two instants: their clases on the days
- * they were enrolled, plus any sesión where they have a mark or an approved reposición.
+ * they were enrolled, plus any sesión where they have a mark, an approved reposición or a
+ * sign-up for a special clase.
  */
 export async function studentSessions(db: Db, personId: string, from: Date, to: Date, now: Date): Promise<StudentSession[]> {
   const enrollments = await db.select().from(schema.enrollment).where(eq(schema.enrollment.studentId, personId));
   const trackIds = enrollments.map((e) => e.trackId).filter((t): t is string => Boolean(t));
-  const [links, marked, makeups] = await Promise.all([
+  const [links, marked, makeups, signups] = await Promise.all([
     trackIds.length ? db.select().from(schema.trackCourse).where(inArray(schema.trackCourse.trackId, trackIds)) : [],
     db.select({ id: schema.attendance.sessionId }).from(schema.attendance).where(eq(schema.attendance.personId, personId)),
     db
       .select({ id: schema.makeupRequest.sessionId })
       .from(schema.makeupRequest)
       .where(and(eq(schema.makeupRequest.studentId, personId), eq(schema.makeupRequest.status, 'approved'))),
+    db
+      .select({ id: schema.specialSignup.sessionId })
+      .from(schema.specialSignup)
+      .where(and(eq(schema.specialSignup.personId, personId), isNull(schema.specialSignup.cancelledAt))),
   ]);
   const courseIds = [
     ...new Set([...enrollments.map((e) => e.courseId).filter((c): c is string => Boolean(c)), ...links.map((l) => l.courseId)]),
   ];
-  const sessionIds = [...new Set([...marked, ...makeups].map((m) => m.id))];
+  const sessionIds = [...new Set([...marked, ...makeups, ...signups].map((m) => m.id))];
   if (courseIds.length === 0 && sessionIds.length === 0) return [];
 
   const loaded = await loadSessions(
@@ -119,7 +124,7 @@ export function studentSessionView(
   const status = session.status as StudentSession['status'];
   return {
     id: session.id,
-    course: { id: course.id, title: course.title, style: course.style },
+    course: { id: course.id, title: course.title, style: course.style, kind: course.kind as CourseKind },
     program,
     startsAt: session.startsAt.toISOString(),
     endsAt: session.endsAt.toISOString(),

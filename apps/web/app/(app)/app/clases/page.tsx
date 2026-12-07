@@ -135,6 +135,7 @@ function HistoryList({ sessions }: { sessions: StudentSession[] }) {
             <p className="text-xs text-mute">
               {formatMoment(s.startsAt)} – {formatTime(s.endsAt)}
               {s.origin === 'makeup' && ' · Reposición'}
+              {s.course.kind === 'special' && ' · Clase especial'}
             </p>
           </div>
           <StateBadge s={s} />

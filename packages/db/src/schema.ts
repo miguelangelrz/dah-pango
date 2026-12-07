@@ -417,7 +417,33 @@ export const attendance = pgTable(
   (t) => [
     primaryKey({ columns: [t.sessionId, t.personId] }),
     check('attendance_state_check', sql`${t.state} in ('present','absent','excused','makeup')`),
-    check('attendance_origin_check', sql`${t.origin} in ('enrolled','makeup','walk_in')`),
+    check('attendance_origin_check', sql`${t.origin} in ('enrolled','makeup','walk_in','signup')`),
+  ],
+);
+
+/**
+ * Sign-ups for a special clase's sesión. Taking one back sets cancelled_at, so the list of
+ * who signed up and who changed their mind stays. One live sign-up per person and sesión.
+ */
+export const specialSignup = pgTable(
+  'special_signup',
+  {
+    id: id(),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => session.id),
+    personId: uuid('person_id')
+      .notNull()
+      .references(() => person.id),
+    signedUpBy: uuid('signed_up_by').references(() => person.id),
+    signedUpAt: timestamp('signed_up_at', { withTimezone: true }).notNull().defaultNow(),
+    cancelledBy: uuid('cancelled_by').references(() => person.id),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('special_signup_live_unique')
+      .on(t.sessionId, t.personId)
+      .where(sql`${t.cancelledAt} is null`),
   ],
 );
 

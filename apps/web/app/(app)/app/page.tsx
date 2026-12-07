@@ -31,10 +31,16 @@ export default async function AppHome() {
           <HomeCard href="/app/programas" title="Mis programas" text="Tus clases por programa: agrega, cambia o cancela." />
         )}
         {isStudent && (
+          <HomeCard href="/app/especiales" title="Clases especiales" text="Talleres y clases con invitados: inscríbete antes de que empiecen." />
+        )}
+        {isStudent && (
           <HomeCard href="/app/solicitudes" title="Mis solicitudes" text="Cambios de clase y reposiciones que pediste, con la respuesta del director." />
         )}
         {me.permissions.includes('review_requests') && (
           <HomeCard href="/app/revision" title="Revisión" text="Solicitudes de los estudiantes: agregar o cambiar clases y reposiciones." />
+        )}
+        {me.permissions.includes('manage_classes') && (
+          <HomeCard href="/app/especiales/gestion" title="Clases especiales" text="Crea talleres de una sola fecha, con profes de la casa o invitados, y mira quién se inscribió." />
         )}
         {me.permissions.includes('take_attendance') && (
           <HomeCard href="/app/asistencia" title="Asistencia" text="Las sesiones de hoy, reposiciones, visitantes y reemplazos." />

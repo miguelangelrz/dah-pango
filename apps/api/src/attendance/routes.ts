@@ -180,9 +180,10 @@ export function registerAttendanceRoutes(app: FastifyInstance, db: Db, clock: ()
           .where(inArray(schema.person.id, handoffs.flatMap((h) => [h.fromTeacherId, h.toTeacherId])))
       : [];
     const nameOf = (id: string) => handoffNames.find((p) => p.id === id)?.fullName ?? '';
-    const programId = loaded.course.programId;
+    // Special clases earn and use no reposiciones, so their list shows no balance.
+    const programId = loaded.course.kind === 'special' ? null : loaded.course.programId;
 
-    const originOrder: Record<AttendanceOrigin, number> = { enrolled: 0, makeup: 1, walk_in: 2 };
+    const originOrder: Record<AttendanceOrigin, number> = { enrolled: 0, signup: 0, makeup: 1, walk_in: 2 };
     const roster = listed
       .map((r) => {
         const p = people.find((x) => x.person.id === r.personId);
@@ -322,6 +323,9 @@ export function registerAttendanceRoutes(app: FastifyInstance, db: Db, clock: ()
         .from(schema.person)
         .where(and(eq(schema.person.id, body.personId), isNull(schema.person.mergedInto)));
       if (!person) throw new Problem(404, 'No encontramos a esa persona');
+      if (loaded.course.kind === 'special') {
+        throw new Problem(409, 'En las clases especiales no hay reposiciones: agrégala como visitante');
+      }
       if (!(await programForSession(db, loaded, person.id))) {
         throw new Problem(409, 'No sabemos a qué programa cargar esta reposición. La dirección debe revisarlo.');
       }
@@ -386,7 +390,7 @@ export function registerAttendanceRoutes(app: FastifyInstance, db: Db, clock: ()
           const roster = (await rostersOf(tx, [loaded.session])).get(loaded.session.id) ?? [];
           const row = roster.find((r) => r.personId === req.params.personId);
           if (!row) throw new Problem(404, 'Esa persona no está en la lista');
-          if (row.origin === 'enrolled') {
+          if (row.origin === 'enrolled' || row.origin === 'signup') {
             throw new Problem(409, 'Solo se pueden quitar reposiciones y visitantes; a un inscrito se le marca Falta');
           }
           if (await approvedMakeupRequest(tx, loaded.session.id, row.personId)) {

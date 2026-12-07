@@ -1,4 +1,4 @@
-import type { AttendanceSessionSummary, RosterRow } from '@dah-pango/contracts';
+import type { AttendanceSessionSummary, CourseKind, RosterRow } from '@dah-pango/contracts';
 import type { Db } from '@dah-pango/db';
 import { schema } from '@dah-pango/db';
 import {
@@ -80,8 +80,9 @@ export async function approvedMakeupRequest(db: Db, sessionId: string, personId:
 
 /**
  * The list of each sesión: everyone enrolled on its day, anyone with an attendance row
- * (makeups, walk-ins, and students who left after being marked), and students with an
- * approved makeup request, who wait unmarked like the enrolled ones.
+ * (makeups, walk-ins, and students who left after being marked), students with an
+ * approved makeup request, who wait unmarked like the enrolled ones, and for special
+ * clases, everyone signed up ahead.
  */
 export async function rostersOf(db: Db, sessions: SessionRow[]): Promise<Map<string, ListedPerson[]>> {
   const out = new Map<string, ListedPerson[]>();
@@ -89,13 +90,18 @@ export async function rostersOf(db: Db, sessions: SessionRow[]): Promise<Map<str
   const courseIds = [...new Set(sessions.map((s) => s.courseId))];
   const termIds = [...new Set(sessions.map((s) => s.termId))];
   const sessionIds = sessions.map((s) => s.id);
-  const [links, marks, makeups] = await Promise.all([
+  const [links, marks, makeups, signups] = await Promise.all([
     db.select().from(schema.trackCourse).where(inArray(schema.trackCourse.courseId, courseIds)),
     db.select().from(schema.attendance).where(inArray(schema.attendance.sessionId, sessionIds)),
     db
       .select({ sessionId: schema.makeupRequest.sessionId, studentId: schema.makeupRequest.studentId })
       .from(schema.makeupRequest)
       .where(and(inArray(schema.makeupRequest.sessionId, sessionIds), eq(schema.makeupRequest.status, 'approved'))),
+    db
+      .select({ sessionId: schema.specialSignup.sessionId, personId: schema.specialSignup.personId })
+      .from(schema.specialSignup)
+      .where(and(inArray(schema.specialSignup.sessionId, sessionIds), isNull(schema.specialSignup.cancelledAt)))
+      .orderBy(asc(schema.specialSignup.signedUpAt)),
   ]);
   const trackIds = [...new Set(links.map((l) => l.trackId))];
   const enrollments = await db
@@ -129,6 +135,9 @@ export async function rostersOf(db: Db, sessions: SessionRow[]): Promise<Map<str
     for (const m of makeups.filter((m) => m.sessionId === s.id)) {
       if (!list.some((r) => r.personId === m.studentId)) list.push({ personId: m.studentId, origin: 'makeup', state: null });
     }
+    for (const signup of signups.filter((x) => x.sessionId === s.id)) {
+      if (!list.some((r) => r.personId === signup.personId)) list.push({ personId: signup.personId, origin: 'signup', state: null });
+    }
     out.set(s.id, list);
   }
   return out;
@@ -143,7 +152,7 @@ export function summarize(
   const { session, course, program, teacher } = loaded;
   return {
     id: session.id,
-    course: { id: course.id, title: course.title, style: course.style },
+    course: { id: course.id, title: course.title, style: course.style, kind: course.kind as CourseKind },
     program,
     startsAt: session.startsAt.toISOString(),
     endsAt: session.endsAt.toISOString(),
