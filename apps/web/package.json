@@ -12,7 +12,7 @@
     "@dah-pango/contracts": "workspace:*",
     "@dah-pango/db": "workspace:*",
     "@dah-pango/domain": "workspace:*",
-    "next": "16.4.3",
+    "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
