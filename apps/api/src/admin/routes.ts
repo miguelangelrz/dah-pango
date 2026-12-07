@@ -90,7 +90,8 @@ async function loadCourses(db: Db, courseId?: string): Promise<AdminCourse[]> {
     .select({ course: schema.course, program: schema.program })
     .from(schema.course)
     .leftJoin(schema.program, eq(schema.program.id, schema.course.programId))
-    .where(courseId ? eq(schema.course.id, courseId) : undefined)
+    // The schedules list holds weekly clases; special ones are managed in Clases especiales.
+    .where(courseId ? eq(schema.course.id, courseId) : eq(schema.course.kind, 'weekly'))
     .orderBy(asc(schema.program.name), asc(schema.course.title));
   const slots = await db
     .select()

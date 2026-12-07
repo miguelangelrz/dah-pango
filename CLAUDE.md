@@ -25,13 +25,13 @@ UI text is Spanish only; code, comments and commits are English.
 - Login is document number (`CC`, `TI`, `CE`, `PA`) + password, no verification yet. Phone is required for everyone, walk-ins included.
 - On first login everyone accepts the Términos y condiciones and the data policy (Ley 1581 de 2012), versioned in `legal_document`; acceptance goes in `consent` with date and device, and a new version asks again. Minors (`TI`) need a guardian to accept, saving the guardian's name, document and phone.
 - Students request enrollments, changes and makeups; a director can edit (e.g. the start date), then approves or denies. Cancelling a clase needs no approval: the student picks the date from which they leave its list (no cancelling a whole programa). No class size limits. A student's clases must not overlap in time (`findOverlaps`).
-- Attendance states: `present` (Asistió), `absent` (Falta), `excused` (Falta con aviso, earns a makeup credit), `makeup` (Reposición, uses one). Origins: `enrolled`, `makeup`, `walk_in`.
+- Attendance states: `present` (Asistió), `absent` (Falta), `excused` (Falta con aviso, earns a makeup credit), `makeup` (Reposición, uses one). Origins: `enrolled`, `makeup`, `walk_in`, `signup` (signed up ahead for a special clase: only `present` or `absent`).
 - Students can send an absence notice until 24 h before the session; a teacher can mark `excused` any time before the lock. `present`, `absent` and `makeup`, and adding makeups or walk-ins, only from the session's start time (`markProblem`, `addPersonProblem`). A makeup or walk-in added by mistake can be removed until the lock.
 - Lock: 24 h after the session ends. Unmarked rows become `absent`, and nobody can edit after it, directors included.
 - Teachers take attendance, can hand a session to a substitute, add a student as a makeup, and add walk-ins (marked present; their history joins their account later by document number).
 - Only directors cancel a session (everyone on the list gets a credit) or reschedule it (students send notice if it clashes).
 - Makeups stay in the same programa or a general clase, never expire, and the balance can go negative. A makeup in a general clase settles the most recent `excused` credit and counts against that programa (`programForGeneralMakeup`).
-- Special clases have their own attendance, may or may not belong to a programa, and welcome outside people who sign up ahead or are added at the door.
+- Special clases have their own attendance, may or may not belong to a programa, and welcome outside people who sign up ahead or are added at the door. No reposiciones are earned or used in them.
 
 ## Repo layout
 
@@ -61,13 +61,15 @@ Built: request review for directors and super admins (`apps/api/src/review`, web
 
 Built: makeup requests (`apps/api/src/makeups`, web `/app/reposiciones/pedir`, Mis solicitudes and Revisión): a student picks a sesión of the next two weeks in one of their programas (enrolled, or with credits: `makeupProgramIds`) or a general clase, until it starts (`makeupRequestProblem`; clashes with their own sesiones, except ones they marked "No voy"). `makeup_request.program_id` is the programa the credit comes from (`ledgerProgram` for general clases). A director approves until the sesión ends (`makeupApprovalProblem`) or denies; approved requests put the student on the sesión's list unmarked with origin `makeup` (`rostersOf`), and the credit is used only when the teacher marks Reposición. A teacher can't remove an approved makeup; they mark Falta. One live (pending or approved) request per student and sesión.
 
-Demo seed logins (password `dahpango123`): director CC 1000000002 (Jose Luis Cuesta), teacher CC 1000000001, teacher and student CC 1000000003, students CC 1000000100 to 1000000129 and TI 1100000130 to 1100000135. It also makes requests to add or change a clase and makeup requests, pending and answered (`packages/db/src/seed-requests.ts`); CC 1000000100 has some of each.
+Demo seed logins (password `dahpango123`): director CC 1000000002 (Jose Luis Cuesta), teacher CC 1000000001, teacher and student CC 1000000003, students CC 1000000100 to 1000000129 and TI 1100000130 to 1100000135. It also makes requests to add or change a clase and makeup requests, pending and answered (`packages/db/src/seed-requests.ts`); CC 1000000100 has some of each. Special clases (`seed-special.ts`): upcoming ones on weekends, one weekday evening that clashes with some students, one online, two with guest teachers, and a past one with its list marked; CC 1000000100 is signed up to none, so they can try it.
 
 Built: Reposiciones for students (web `/app/reposiciones`, API `GET /student/makeup-movements`): the balance per programa, approved upcoming makeups, and every ledger movement newest first with the balance it left (`runningBalances`, `LEDGER_REASON_LABELS`), one programa at a time.
 
 Built: terms and data policy versions (`apps/api/src/legal`, web `/legales` public and `/app/configuracion/legales`): anyone reads the current versions (`GET /legal-documents/current`), a logged-in person sees when they or their guardian accepted (`GET /auth/consents`), directors and super admins publish a new version (`POST /admin/legal-documents`, `legalVersionProblem`) and see how many accounts accepted each one. Publishing takes effect at once: everyone, the director included, is sent to `/terminos`, which says it's an update (`acceptedVersion`, `previouslyAcceptedVersion`) and pre-fills a minor's last guardian (`GET /auth/guardian`).
 
-Not built yet: cancel/reschedule screens, creating or editing clases themselves (title, teacher, líneas), special clases with outside sign-ups.
+Built: special clases (`apps/api/src/special`, web `/app/especiales` for students and `/app/especiales/gestion` for directors, permission `manage_classes`): a `course` of kind `special` with one `session` inside a semestre (`specialTimingProblem`), taught by an academy teacher or a new guest known by name. Directors create and edit them until they start (`specialEditProblem`; a new teacher is logged in `session_handoff`). Students sign up until the start, without clashes with their own sesiones except ones marked "No voy" (`signupProblem`), and take their name off until the start (`cancelSignupProblem`); `special_signup` keeps cancelled rows. Sign-ups join the sesión's list with origin `signup` (`rostersOf`) and show in Mis clases; anyone else joins at the door as a walk-in. No makeups can be added to a special clase. `/admin/courses` lists weekly clases only.
+
+Not built yet: cancel/reschedule screens, creating or editing weekly clases themselves (title, teacher, líneas), sign-ups ahead by people without an account (public page, or a director adding them).
 
 ## Commands
 

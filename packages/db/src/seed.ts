@@ -120,7 +120,7 @@ async function main() {
     console.log('Seed done: 2026-2 term, 2 programs, 8 líneas, 15 clases.');
     if (demo) {
       console.log(
-        `Demo: ${demo.students} students, ${demo.enrollments} inscripciones, ${demo.attendance} attendance rows (${demo.walkIns} walk-ins), ${demo.requests.enrollmentRequests} class requests and ${demo.requests.makeupRequests} makeup requests (plus answered ones in the history).`,
+        `Demo: ${demo.students} students, ${demo.enrollments} inscripciones, ${demo.attendance} attendance rows (${demo.walkIns} walk-ins), ${demo.requests.enrollmentRequests} class requests and ${demo.requests.makeupRequests} makeup requests (plus answered ones in the history), ${demo.special.specialClasses} special clases with ${demo.special.signups} sign-ups.`,
       );
       console.log(
         `Demo logins (password ${DEMO_PASSWORD}): director ${DEMO_DIRECTOR.documentType} ${DEMO_DIRECTOR.documentNumber}; teacher ${DEMO_TEACHER.documentType} ${DEMO_TEACHER.documentNumber}; teacher and student ${DEMO_TEACHER_STUDENT.documentType} ${DEMO_TEACHER_STUDENT.documentNumber}; students CC 1000000100 to 1000000129, TI 1100000130 to 1100000135.`,

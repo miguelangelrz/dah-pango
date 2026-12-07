@@ -43,3 +43,8 @@ export function bogotaInstant(date: IsoDate, time: string): Date {
 export function bogotaDate(instant: Date): IsoDate {
   return formatIsoDate(instant.getTime() + BOGOTA_OFFSET_HOURS * 60 * 60 * 1000);
 }
+
+/** The Bogotá wall time of an instant, as 'HH:MM'. */
+export function bogotaClock(instant: Date): string {
+  return new Date(instant.getTime() + BOGOTA_OFFSET_HOURS * 60 * 60 * 1000).toISOString().slice(11, 16);
+}

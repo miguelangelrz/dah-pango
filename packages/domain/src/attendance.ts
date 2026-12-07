@@ -5,7 +5,8 @@ import { can, isSuperAdmin } from './roles';
 export const ATTENDANCE_STATES = ['present', 'absent', 'excused', 'makeup'] as const;
 export type AttendanceState = (typeof ATTENDANCE_STATES)[number];
 
-export const ATTENDANCE_ORIGINS = ['enrolled', 'makeup', 'walk_in'] as const;
+// `signup`: signed up ahead for a special clase.
+export const ATTENDANCE_ORIGINS = ['enrolled', 'makeup', 'walk_in', 'signup'] as const;
 export type AttendanceOrigin = (typeof ATTENDANCE_ORIGINS)[number];
 
 /** Spanish labels shown in the app. */
@@ -60,6 +61,9 @@ export function allowedStates(origin: AttendanceOrigin): AttendanceState[] {
       return ['makeup', 'absent'];
     case 'walk_in':
       return ['present'];
+    case 'signup':
+      // Special clases have no reposiciones: a sign-up who can't come takes their name off before it starts.
+      return ['present', 'absent'];
   }
 }
 
@@ -94,6 +98,7 @@ export const ORIGIN_LABELS: Record<AttendanceOrigin, string> = {
   enrolled: 'Inscrito',
   makeup: 'Reposición',
   walk_in: 'Visitante',
+  signup: 'Inscrito',
 };
 
 export interface SessionTiming {
@@ -117,7 +122,12 @@ export function markProblem(
   if (session.status === 'rescheduled') return 'Esta sesión se movió a otra fecha';
   if (isLocked(session.endsAt, now)) return 'La asistencia de esta sesión ya se cerró';
   if (!allowedStates(origin).includes(state)) {
-    const who = { enrolled: 'alguien inscrito', makeup: 'una reposición', walk_in: 'un visitante' }[origin];
+    const who = {
+      enrolled: 'alguien inscrito',
+      makeup: 'una reposición',
+      walk_in: 'un visitante',
+      signup: 'una clase especial',
+    }[origin];
     return `«${ATTENDANCE_LABELS[state]}» no aplica para ${who}`;
   }
   if (state !== 'excused' && now.getTime() < session.startsAt.getTime()) {

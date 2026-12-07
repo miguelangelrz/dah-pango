@@ -171,7 +171,7 @@ export function MakeupPicker({
 
 function OptionCard({ option: o, checked, onPick }: { option: MakeupOption; checked: boolean; onPick: () => void }) {
   const blocked = o.clashesWith.length > 0 || o.requested;
-  const place = o.modality === 'online' ? 'En línea' : o.room;
+  const place = o.modality === 'online' ? 'En línea' : null;
   return (
     <button
       type="button"

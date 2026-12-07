@@ -64,6 +64,20 @@
       "when": 1796312031868,
       "tag": "0008_makeup_request_live_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796620377530,
+      "tag": "0009_special_signup",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796675656720,
+      "tag": "0010_drop_course_room",
+      "breakpoints": true
     }
   ]
 }

@@ -14,7 +14,8 @@ export function SessionCard({ s, showDay = false, showTeacher }: { s: Attendance
       <div className="min-w-0 flex-1">
         <p className="text-sm text-mute">
           {showDay ? formatMoment(s.startsAt) : formatTime(s.startsAt)} – {formatTime(s.endsAt)}
-          {s.program ? ` · ${s.program.name}` : ' · Clase general'}
+          {s.course.kind === 'special' ? ' · Especial' : ''}
+          {s.program ? ` · ${s.program.name}` : s.course.kind === 'special' ? '' : ' · Clase general'}
         </p>
         <p className="truncate font-semibold">{s.course.title}</p>
         {showTeacher && (

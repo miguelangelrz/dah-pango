@@ -24,6 +24,7 @@ export function StateBadge({ s }: { s: StudentSession }) {
     return <span className={`badge badge-soft shrink-0 ${BADGE[s.state]}`}>{label}</span>;
   }
   if (s.origin === 'makeup') return <span className="badge badge-info badge-soft shrink-0">Reposición</span>;
+  if (s.origin === 'signup') return <span className="badge badge-secondary badge-soft shrink-0">Especial</span>;
   // Upcoming sesiones have no mark yet; past ones wait for the teacher until the lock.
   return s.locked || new Date(s.startsAt) > new Date() ? null : <span className="badge badge-ghost shrink-0">Sin marcar</span>;
 }
@@ -82,7 +83,7 @@ export function ClassDays({ initial, today }: { initial: StudentDay[]; today: st
                       <p className="mt-1 truncate font-semibold">{s.course.title}</p>
                       <p className="text-sm text-mute">
                         hasta {formatTime(s.endsAt)} · {s.teacherName}
-                        {s.modality === 'online' ? ' · En línea' : s.room ? ` · ${s.room}` : ''}
+                        {s.modality === 'online' ? ' · En línea' : ''}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end justify-center gap-2">

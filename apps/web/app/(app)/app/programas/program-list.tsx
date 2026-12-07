@@ -243,7 +243,7 @@ function ProgramSection({
 }
 
 function CourseSummary({ course: c }: { course: StudentCourse }) {
-  const place = c.modality === 'online' ? 'En línea' : c.room;
+  const place = c.modality === 'online' ? 'En línea' : null;
   return (
     <span className="min-w-0 flex-1">
       <span className="block truncate font-semibold">{c.title}</span>

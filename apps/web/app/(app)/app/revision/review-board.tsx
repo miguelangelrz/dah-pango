@@ -176,7 +176,7 @@ function StudentLine({ student }: { student: RequestStudent }) {
 }
 
 function CourseBox({ label, course, tone }: { label: string; course: StudentCourse; tone: 'out' | 'in' }) {
-  const place = course.modality === 'online' ? 'En línea' : course.room;
+  const place = course.modality === 'online' ? 'En línea' : null;
   return (
     <div className={`rounded-field border px-3 py-2 ${tone === 'in' ? 'border-primary/60 bg-primary/5' : 'border-base-300'}`}>
       <span className={`text-xs font-semibold uppercase tracking-wider ${tone === 'in' ? 'text-primary' : 'text-mute'}`}>
@@ -383,7 +383,7 @@ function ReviewNote({ request: r, children }: { request: DirectorEnrollmentReque
 /** The sesión the student wants to attend, and their credits in its programa. */
 function MakeupDetails({ request: r }: { request: DirectorMakeupRequest }) {
   const s: MakeupSession = r.session;
-  const place = s.modality === 'online' ? 'En línea' : s.room;
+  const place = s.modality === 'online' ? 'En línea' : null;
   return (
     <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
       <div className="rounded-field border border-primary/60 bg-primary/5 px-3 py-2">

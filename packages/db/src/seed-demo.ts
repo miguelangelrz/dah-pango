@@ -15,10 +15,12 @@ import type { Db } from './index';
 import { hashPassword } from './password';
 import * as schema from './schema';
 import { seedRequests, type DemoEnrollment } from './seed-requests';
+import { seedSpecialClasses } from './seed-special';
 
 // Simulated people so every screen can be tried: the director, a teacher, a teacher who is
 // also a student, students enrolled in líneas and clases, the semestre's history up to today
-// (attendance, notices, makeups, walk-ins) and students' requests, pending and answered.
+// (attendance, notices, makeups, walk-ins), students' requests, pending and answered, and
+// special clases with their sign-ups.
 // Everything is random but repeatable. Never run in production.
 
 export const DEMO_PASSWORD = 'dahpango123';
@@ -363,8 +365,26 @@ export async function seedDemo(tx: Db, term: Term, directorId: string, now: Date
     teacherId: teacher!.id,
   });
 
+  const special = await seedSpecialClasses(tx, {
+    rnd,
+    term,
+    now,
+    students,
+    programs,
+    directorId,
+    teacherId: teacher!.id,
+    sessionsOf: (studentId) => {
+      const own = enrollments.filter((e) => e.studentId === studentId);
+      return sessions.filter((s) => {
+        const trackIds = links.filter((l) => l.courseId === s.courseId).map((l) => l.trackId);
+        return enrolledOn(own, { id: s.courseId, trackIds }, bogotaDate(s.startsAt)).length > 0;
+      });
+    },
+  });
+
   return {
     requests,
+    special,
     students: students.length,
     enrollments: enrollments.length,
     attendance: attendance.length,

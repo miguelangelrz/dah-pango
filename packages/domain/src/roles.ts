@@ -17,6 +17,7 @@ export const PERMISSIONS = [
   'configure_academy', // semestres, bloques, horarios y duración de clases
   'review_requests', // aprobar o negar inscripciones, cambios y reposiciones
   'manage_sessions', // cancelar o reprogramar sesiones
+  'manage_classes', // crear y editar clases, como las especiales
   'take_attendance',
   'send_requests',
 ] as const;

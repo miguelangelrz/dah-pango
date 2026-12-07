@@ -47,7 +47,7 @@ export function SessionAttendance({ initial, teachers }: { initial: AttendanceSe
   const mark = (personId: string, state: AttendanceState) =>
     run(personId, () => putJson(`${path}/marks`, { marks: [{ personId, state }] }));
 
-  const unmarked = s.roster.filter((r) => r.state === null && r.origin === 'enrolled');
+  const unmarked = s.roster.filter((r) => r.state === null && (r.origin === 'enrolled' || r.origin === 'signup'));
   const counts = (Object.keys(ATTENDANCE_LABELS) as AttendanceState[])
     .map((state) => [state, s.roster.filter((r) => r.state === state).length] as const)
     .filter(([, n]) => n > 0);
@@ -62,9 +62,9 @@ export function SessionAttendance({ initial, teachers }: { initial: AttendanceSe
           {s.course.title}
         </h1>
         <p className="mt-2 text-sm text-mute">
-          {s.program?.name ?? 'Clase general'}
+          {s.course.kind === 'special' ? `Clase especial${s.program ? ` · ${s.program.name}` : ''}` : (s.program?.name ?? 'Clase general')}
           {s.topic ? ` · ${s.topic}` : ''}
-          {s.modality === 'online' ? ' · En línea' : s.room ? ` · ${s.room}` : ''}
+          {s.modality === 'online' ? ' · En línea' : ''}
           {' · '}Profe: {s.mine ? 'tú' : s.teacher.fullName}
           {!s.teacher.hasAccount && ' (invitado)'}
         </p>
@@ -116,7 +116,8 @@ export function SessionAttendance({ initial, teachers }: { initial: AttendanceSe
 
       {s.canEdit && s.canMarkNow && s.status === 'scheduled' && (
         <div className="space-y-2">
-          <AddMakeup sessionId={s.id} onAdded={setS} />
+          {/* Special clases have no reposiciones: everyone who comes without signing up is a visitor. */}
+          {s.course.kind === 'weekly' && <AddMakeup sessionId={s.id} onAdded={setS} />}
           <AddWalkIn sessionId={s.id} onAdded={setS} />
         </div>
       )}
@@ -149,7 +150,7 @@ function Row({
   onRemove: () => void;
 }) {
   const states = allowedStates(r.origin);
-  const canRemove = s.canEdit && s.canMarkNow && r.origin !== 'enrolled';
+  const canRemove = s.canEdit && s.canMarkNow && (r.origin === 'makeup' || r.origin === 'walk_in');
   return (
     <li className="rounded-box border border-base-300 bg-base-200 p-3">
       <div className="flex items-start justify-between gap-2">

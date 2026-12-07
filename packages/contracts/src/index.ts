@@ -166,7 +166,7 @@ export type HandOffSession = z.infer<typeof handOffSession>;
 
 export interface AttendanceSessionSummary {
   id: string;
-  course: { id: string; title: string; style: string | null };
+  course: { id: string; title: string; style: string | null; kind: CourseKind };
   program: { id: string; name: string; accentColor: string | null } | null;
   startsAt: string; // ISO instant
   endsAt: string;
@@ -174,7 +174,6 @@ export interface AttendanceSessionSummary {
   status: 'scheduled' | 'cancelled' | 'rescheduled';
   locked: boolean;
   modality: 'on_site' | 'online';
-  room: string | null;
   teacher: { id: string; fullName: string; hasAccount: boolean };
   /** True when the person asking is the session's teacher. */
   mine: boolean;
@@ -239,13 +238,12 @@ export interface ProgramRef {
 
 export interface StudentSession {
   id: string;
-  course: { id: string; title: string; style: string | null };
+  course: { id: string; title: string; style: string | null; kind: CourseKind };
   program: ProgramRef | null;
   startsAt: string; // ISO instant
   endsAt: string;
   status: 'scheduled' | 'cancelled' | 'rescheduled';
   modality: 'on_site' | 'online';
-  room: string | null;
   teacherName: string;
   origin: AttendanceOrigin;
   state: AttendanceState | null;
@@ -292,7 +290,6 @@ export interface StudentCourse {
   slots: ClassSlot[];
   teacherName: string | null;
   modality: 'on_site' | 'online';
-  room: string | null;
 }
 
 /** A clase the student is in, with the dates they can drop off its list. */
@@ -425,7 +422,6 @@ export interface MakeupSession {
   endsAt: string;
   status: 'scheduled' | 'cancelled' | 'rescheduled';
   modality: 'on_site' | 'online';
-  room: string | null;
   teacherName: string;
 }
 
@@ -567,4 +563,109 @@ export interface SessionSyncSummary {
   removed: number;
   /** Dropped by the new schedule but already with records: a director cancels them by hand. */
   kept: number;
+}
+
+// Special clases: one-off dates with their own list
+
+export type CourseKind = 'weekly' | 'special';
+
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora inválida');
+const optionalText = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, message)
+    .optional()
+    .transform((v) => v || undefined);
+
+/** Who teaches it: a teacher of the academy, or a guest known only by name. */
+export const specialTeacherInput = z.union([
+  z.object({ teacherId: z.uuid() }),
+  z.object({
+    guest: z.object({
+      fullName: z.string().trim().min(3, 'Escribe el nombre del profe invitado').max(120),
+      phone: phone.optional(),
+    }),
+  }),
+]);
+
+/** POST /director/special-classes and PUT /director/special-classes/:id */
+export const specialClassInput = z
+  .object({
+    title: z.string().trim().min(3, 'Escribe el nombre de la clase').max(80, 'El nombre es muy largo'),
+    style: optionalText(40, 'El estilo es muy largo'),
+    description: optionalText(1000, 'La descripción es muy larga'),
+    programId: z.uuid().nullable(),
+    date: isoDate,
+    startsAt: clockTime,
+    endsAt: clockTime,
+    teacher: specialTeacherInput,
+    modality: z.enum(['on_site', 'online']),
+    onlineUrl: z
+      .url('Escribe un enlace válido (https://...)')
+      .max(300)
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+  })
+  .refine((c) => c.modality === 'on_site' || c.onlineUrl, {
+    message: 'Una clase en línea necesita el enlace',
+    path: ['onlineUrl'],
+  });
+export type SpecialClassInput = z.input<typeof specialClassInput>;
+
+export const SPECIAL_CLASS_LISTS = ['upcoming', 'past'] as const;
+export type SpecialClassList = (typeof SPECIAL_CLASS_LISTS)[number];
+
+/** A special clase (a course of kind `special`) with its one sesión. */
+export interface SpecialClass {
+  id: string; // the clase (course)
+  sessionId: string;
+  title: string;
+  style: string | null;
+  description: string | null;
+  program: ProgramRef | null;
+  startsAt: string; // ISO instant
+  endsAt: string;
+  status: 'scheduled' | 'cancelled' | 'rescheduled';
+  modality: 'on_site' | 'online';
+  teacherName: string;
+  /** People signed up ahead (cancelled sign-ups left out). */
+  signupCount: number;
+}
+
+export interface SpecialSignupRow {
+  personId: string;
+  fullName: string;
+  document: string | null;
+  phone: string;
+  signedUpAt: string;
+  /** Marked on the list once the clase started, or null. */
+  state: AttendanceState | null;
+}
+
+/** What a director sees and edits. */
+export interface DirectorSpecialClass extends SpecialClass {
+  teacher: { id: string; fullName: string; hasAccount: boolean };
+  onlineUrl: string | null;
+  /** Why it can't be edited any more, or null. */
+  editProblem: string | null;
+  /** People who came without signing up, added at the door. */
+  walkInCount: number;
+}
+
+export interface DirectorSpecialClassDetail extends DirectorSpecialClass {
+  signups: SpecialSignupRow[];
+}
+
+/** What a student sees in the list of upcoming special clases. */
+export interface StudentSpecialClass extends SpecialClass {
+  signedUp: boolean;
+  /** Only shown to people signed up. */
+  onlineUrl: string | null;
+  /** Their own sesiones it overlaps. */
+  clashesWith: string[];
+  /** Why they can't sign up now, or null. */
+  signupProblem: string | null;
+  /** Why they can't take their sign-up back now, or null (only when signed up). */
+  cancelProblem: string | null;
 }
