@@ -16,9 +16,9 @@ export function DateTile({ startsAt, color }: { startsAt: string; color: string 
   );
 }
 
-/** 'Salón 1', 'En línea' or nothing. */
-export function placeOf(c: { modality: 'on_site' | 'online'; room: string | null }): string | null {
-  return c.modality === 'online' ? 'En línea' : c.room;
+/** 'En línea' for online clases; on-site ones need no place. */
+export function placeOf(c: { modality: 'on_site' | 'online' }): string | null {
+  return c.modality === 'online' ? 'En línea' : null;
 }
 
 export function signupLabel(count: number): string {

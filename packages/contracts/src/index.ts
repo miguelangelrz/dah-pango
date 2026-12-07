@@ -174,7 +174,6 @@ export interface AttendanceSessionSummary {
   status: 'scheduled' | 'cancelled' | 'rescheduled';
   locked: boolean;
   modality: 'on_site' | 'online';
-  room: string | null;
   teacher: { id: string; fullName: string; hasAccount: boolean };
   /** True when the person asking is the session's teacher. */
   mine: boolean;
@@ -245,7 +244,6 @@ export interface StudentSession {
   endsAt: string;
   status: 'scheduled' | 'cancelled' | 'rescheduled';
   modality: 'on_site' | 'online';
-  room: string | null;
   teacherName: string;
   origin: AttendanceOrigin;
   state: AttendanceState | null;
@@ -292,7 +290,6 @@ export interface StudentCourse {
   slots: ClassSlot[];
   teacherName: string | null;
   modality: 'on_site' | 'online';
-  room: string | null;
 }
 
 /** A clase the student is in, with the dates they can drop off its list. */
@@ -425,7 +422,6 @@ export interface MakeupSession {
   endsAt: string;
   status: 'scheduled' | 'cancelled' | 'rescheduled';
   modality: 'on_site' | 'online';
-  room: string | null;
   teacherName: string;
 }
 
@@ -605,7 +601,6 @@ export const specialClassInput = z
     endsAt: clockTime,
     teacher: specialTeacherInput,
     modality: z.enum(['on_site', 'online']),
-    room: optionalText(60, 'El salón es muy largo'),
     onlineUrl: z
       .url('Escribe un enlace válido (https://...)')
       .max(300)
@@ -633,7 +628,6 @@ export interface SpecialClass {
   endsAt: string;
   status: 'scheduled' | 'cancelled' | 'rescheduled';
   modality: 'on_site' | 'online';
-  room: string | null;
   teacherName: string;
   /** People signed up ahead (cancelled sign-ups left out). */
   signupCount: number;

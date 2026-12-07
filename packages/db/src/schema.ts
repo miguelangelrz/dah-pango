@@ -125,7 +125,6 @@ export const course = pgTable(
     description: text('description'),
     modality: text('modality').notNull().default('on_site'),
     onlineUrl: text('online_url'),
-    room: text('room'),
     defaultTeacherId: uuid('default_teacher_id').references(() => person.id),
     // Optional: a weekly clase that runs for only part of the term (Intensivo: November).
     startsOn: date('starts_on'),

@@ -160,7 +160,6 @@ export function summarize(
     status: session.status as AttendanceSessionSummary['status'],
     locked: isLocked(session.endsAt, now),
     modality: session.modality as AttendanceSessionSummary['modality'],
-    room: course.room,
     teacher,
     mine: teacher.id === meId,
     counts: { listed: roster.length, marked: roster.filter((r) => r.state !== null).length },

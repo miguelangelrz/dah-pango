@@ -83,7 +83,7 @@ export function ClassDays({ initial, today }: { initial: StudentDay[]; today: st
                       <p className="mt-1 truncate font-semibold">{s.course.title}</p>
                       <p className="text-sm text-mute">
                         hasta {formatTime(s.endsAt)} · {s.teacherName}
-                        {s.modality === 'online' ? ' · En línea' : s.room ? ` · ${s.room}` : ''}
+                        {s.modality === 'online' ? ' · En línea' : ''}
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end justify-center gap-2">

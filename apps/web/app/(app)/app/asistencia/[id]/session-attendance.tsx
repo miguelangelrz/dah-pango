@@ -64,7 +64,7 @@ export function SessionAttendance({ initial, teachers }: { initial: AttendanceSe
         <p className="mt-2 text-sm text-mute">
           {s.course.kind === 'special' ? `Clase especial${s.program ? ` · ${s.program.name}` : ''}` : (s.program?.name ?? 'Clase general')}
           {s.topic ? ` · ${s.topic}` : ''}
-          {s.modality === 'online' ? ' · En línea' : s.room ? ` · ${s.room}` : ''}
+          {s.modality === 'online' ? ' · En línea' : ''}
           {' · '}Profe: {s.mine ? 'tú' : s.teacher.fullName}
           {!s.teacher.hasAccount && ' (invitado)'}
         </p>

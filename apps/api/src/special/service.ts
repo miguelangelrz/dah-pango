@@ -87,7 +87,6 @@ function specialClassView(l: LoadedSession, signupCount: number): SpecialClass {
     endsAt: l.session.endsAt.toISOString(),
     status: l.session.status as SpecialClass['status'],
     modality: l.session.modality as SpecialClass['modality'],
-    room: l.course.room,
     teacherName: l.teacher.fullName,
     signupCount,
   };
@@ -177,7 +176,6 @@ const courseFields = (input: ParsedInput) => ({
   description: input.description ?? null,
   programId: input.programId,
   modality: input.modality,
-  room: input.modality === 'on_site' ? (input.room ?? null) : null,
   onlineUrl: input.modality === 'online' ? (input.onlineUrl ?? null) : null,
   startsOn: input.date,
   endsOn: input.date,

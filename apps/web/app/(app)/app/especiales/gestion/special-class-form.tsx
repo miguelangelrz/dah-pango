@@ -27,7 +27,6 @@ interface FormState {
   guestName: string;
   guestPhone: string;
   modality: 'on_site' | 'online';
-  room: string;
   onlineUrl: string;
 }
 
@@ -45,7 +44,6 @@ function initialState(existing?: DirectorSpecialClassDetail): FormState {
       guestName: '',
       guestPhone: '',
       modality: 'on_site',
-      room: '',
       onlineUrl: '',
     };
   }
@@ -61,7 +59,6 @@ function initialState(existing?: DirectorSpecialClassDetail): FormState {
     guestName: '',
     guestPhone: '',
     modality: existing.modality,
-    room: existing.room ?? '',
     onlineUrl: existing.onlineUrl ?? '',
   };
 }
@@ -77,7 +74,6 @@ function toInput(f: FormState): SpecialClassInput {
     endsAt: f.endsAt,
     teacher: f.teacherId === GUEST ? { guest: { fullName: f.guestName, phone: f.guestPhone || undefined } } : { teacherId: f.teacherId },
     modality: f.modality,
-    room: f.modality === 'on_site' ? f.room || undefined : undefined,
     onlineUrl: f.modality === 'online' ? f.onlineUrl : undefined,
   };
 }
@@ -201,9 +197,7 @@ export function SpecialClassForm({
             </button>
           ))}
         </div>
-        {f.modality === 'on_site' ? (
-          <Field label="Salón (opcional)" maxLength={60} value={f.room} onChange={(e) => set('room', e.target.value)} placeholder="Salón 1" />
-        ) : (
+        {f.modality === 'online' && (
           <Field
             label="Enlace de la clase"
             type="url"

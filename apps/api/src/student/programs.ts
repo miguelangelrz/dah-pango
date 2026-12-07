@@ -71,7 +71,6 @@ export function studentCourseView(loaded: LoadedCourses, course: CourseRow): Stu
     slots: loaded.slotsOf.get(course.id) ?? [],
     teacherName: course.defaultTeacherId ? (loaded.teacherName.get(course.defaultTeacherId) ?? null) : null,
     modality: course.modality as StudentCourse['modality'],
-    room: course.room,
   };
 }
 

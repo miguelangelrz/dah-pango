@@ -50,7 +50,6 @@ interface DemoSpecial {
   endsAt: string;
   teacher: { guest: string } | 'director' | 'teacher';
   modality: 'on_site' | 'online';
-  room?: string;
   onlineUrl?: string;
   signups: number;
 }
@@ -67,7 +66,6 @@ const SPECIALS: DemoSpecial[] = [
     endsAt: '18:00',
     teacher: 'director',
     modality: 'on_site',
-    room: 'Salón principal',
     signups: 7,
   },
   {
@@ -81,7 +79,6 @@ const SPECIALS: DemoSpecial[] = [
     endsAt: '13:00',
     teacher: { guest: 'Andrés «Kaos» Pineda' },
     modality: 'on_site',
-    room: 'Salón principal',
     signups: 5,
   },
   {
@@ -95,7 +92,6 @@ const SPECIALS: DemoSpecial[] = [
     endsAt: '20:00',
     teacher: { guest: 'Mariana Ospina' },
     modality: 'on_site',
-    room: 'Salón 2',
     signups: 4,
   },
   {
@@ -123,7 +119,6 @@ const SPECIALS: DemoSpecial[] = [
     endsAt: '18:00',
     teacher: { guest: 'Julián «Flex» Herrera' },
     modality: 'on_site',
-    room: 'Salón principal',
     signups: 9,
   },
 ];
@@ -169,7 +164,6 @@ export async function seedSpecialClasses(tx: Db, ctx: SpecialSeedContext) {
         style: demo.style,
         description: demo.description,
         modality: demo.modality,
-        room: demo.room ?? null,
         onlineUrl: demo.onlineUrl ?? null,
         defaultTeacherId: teacherId,
         startsOn: date,

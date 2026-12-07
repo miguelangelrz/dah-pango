@@ -69,7 +69,6 @@ const workshop = (overrides: Partial<SpecialClassInput> = {}): SpecialClassInput
   endsAt: '17:00',
   teacher: { guest: { fullName: 'Valentina Ríos' } },
   modality: 'on_site',
-  room: 'Salón 1',
   ...overrides,
 });
 

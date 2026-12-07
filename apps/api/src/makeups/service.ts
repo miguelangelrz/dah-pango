@@ -54,7 +54,6 @@ export function makeupSessionView(l: LoadedSession): MakeupSession {
     endsAt: l.session.endsAt.toISOString(),
     status: l.session.status as MakeupSession['status'],
     modality: l.session.modality as MakeupSession['modality'],
-    room: l.course.room,
     teacherName: l.teacher.fullName,
   };
 }

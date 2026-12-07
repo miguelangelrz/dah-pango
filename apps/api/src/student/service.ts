@@ -130,7 +130,6 @@ export function studentSessionView(
     endsAt: session.endsAt.toISOString(),
     status,
     modality: session.modality as StudentSession['modality'],
-    room: course.room,
     teacherName: teacher.fullName,
     origin: row.origin,
     state: row.state,
